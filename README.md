@@ -1,5 +1,15 @@
 # AlgDat
 
+## Skript-Trainer (ganzes Skript, Kapitel 1–14)
+
+**Online öffnen:** https://bekzod0106.github.io/AlgDat/skript-trainer/
+
+[`skript-trainer/`](skript-trainer/index.html) — das ganze AlgDat-Skript als eine Übungs-App: 56 Themen in Skript-Reihenfolge, je Thema Theorie mit Seitenangaben, ein Schritt-für-Schritt-Trainer mit hervorgehobener Pseudocode-Zeile und Klausurfragen mit Prüfung.
+
+- Übungsmodus (nächsten Schritt vorhersagen) und Klausurmodus (zufällige Fragen aus gewählten Kapiteln)
+- Sprachen: Русский / Deutsch / English, Fortschritt wird im Browser gespeichert
+- Statische Seite ohne Build: `index.html`, `app.css`, `js/` (eine Datei pro Kapitelgruppe)
+
 ## Sortier-Trainer
 
 **Online öffnen:** https://bekzod0106.github.io/AlgDat/sortier-trainer/
