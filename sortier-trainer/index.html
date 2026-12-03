@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Sortier-Trainer AlgDat</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: рабочий стол — слева сцена с массивом и управлением, справа Pseudocode из Skript и переменные; внизу Verlauf как в Klausur */
+:root{
+  --bg:#eef1f5; --surface:#ffffff; --surface-2:#f6f8fb; --ink:#172033; --muted:#5b6577; --line:#d7dce5; --line-strong:#9aa5b8;
+  --accent:#2950c7; --accent-soft:#e2e9ff; --accent-ink:#ffffff;
+  --le:#17804f; --le-bg:#d6f2e3; --gt:#a35d00; --gt-bg:#fbe8cc; --piv:#b81f57; --piv-bg:#fbdde8;
+  --swap-bg:#fff2a8; --final-bg:#2b3449; --final-fg:#ffffff; --ok:#17804f; --bad:#c0362c; --bad-bg:#fde3e0;
+  --f-ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-head:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1420; --surface:#171e2d; --surface-2:#1d2536; --ink:#e7ebf3; --muted:#9aa4b8; --line:#2b3549; --line-strong:#56627a;
+  --accent:#7d9bff; --accent-soft:#223056; --accent-ink:#0f1420;
+  --le:#5fd39a; --le-bg:#173a2a; --gt:#f0a64a; --gt-bg:#3d2c12; --piv:#ff7aa8; --piv-bg:#45182b;
+  --swap-bg:#4a4410; --final-bg:#c9d3e6; --final-fg:#121826; --ok:#5fd39a; --bad:#ff8a80; --bad-bg:#45201d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1420; --surface:#171e2d; --surface-2:#1d2536; --ink:#e7ebf3; --muted:#9aa4b8; --line:#2b3549; --line-strong:#56627a;
+  --accent:#7d9bff; --accent-soft:#223056; --accent-ink:#0f1420;
+  --le:#5fd39a; --le-bg:#173a2a; --gt:#f0a64a; --gt-bg:#3d2c12; --piv:#ff7aa8; --piv-bg:#45182b;
+  --swap-bg:#4a4410; --final-bg:#c9d3e6; --final-fg:#121826; --ok:#5fd39a; --bad:#ff8a80; --bad-bg:#45201d; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.5}
+.wrap{max-width:1240px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px}
+h1{font-family:var(--f-head);font-size:1.75rem;line-height:1.1;margin:0;letter-spacing:.01em;text-wrap:balance}
+h1 small{display:block;font-family:var(--f-ui);font-weight:400;font-size:.9rem;color:var(--muted);margin-top:4px}
+h2{font-family:var(--f-head);font-size:.82rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 8px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{font:600 .92rem var(--f-ui);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 13px;border-radius:999px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tab.focus-alg{position:relative}
+.tab.focus-alg::after{content:"!";position:absolute;top:-6px;right:-4px;background:var(--piv);color:#fff;font-size:.7rem;width:16px;height:16px;border-radius:50%;display:grid;place-items:center}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.info{display:grid;gap:8px}
+.info p{margin:0;max-width:75ch}
+.facts{display:flex;flex-wrap:wrap;gap:6px}
+.fact{font-size:.8rem;padding:2px 9px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted)}
+.fact b{color:var(--ink);font-weight:600}
+.inputbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.inputbar label{font-weight:600;font-size:.9rem}
+.inputbar input{flex:1 1 220px;min-width:0;font:1rem var(--f-mono);padding:7px 10px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--ink)}
+.btn{font:500 .9rem var(--f-ui);padding:7px 12px;border-radius:6px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.err{color:var(--bad);font-size:.88rem;width:100%}
+.err:empty{display:none}
+.main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;align-items:start}
+.leftcol,.rightcol{display:grid;gap:16px;min-width:0}
+@media (max-width:880px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{display:grid;gap:14px}
+.scroll{overflow-x:auto;padding-bottom:4px}
+.cells{display:flex;gap:5px;width:max-content;margin:0 auto}
+.col{display:flex;flex-direction:column;align-items:center;gap:3px}
+.ptrs{min-height:2.7em;display:flex;flex-direction:column-reverse;align-items:center;gap:2px}
+.ptr{font:600 .72rem/1 var(--f-mono);padding:3px 5px;border-radius:4px;background:var(--accent);color:var(--accent-ink)}
+.ptr-i{background:var(--le);color:var(--surface)}
+.ptr-j{background:var(--accent)}
+.ptr-p,.ptr-r,.ptr-h{background:var(--line-strong);color:var(--surface)}
+.ptr-q{background:var(--piv);color:var(--surface)}
+.cell{width:clamp(2.1rem,7vw,2.9rem);height:clamp(2.1rem,7vw,2.9rem);display:grid;place-items:center;font:600 1.05rem var(--f-mono);border:2px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--ink);transition:background .2s,border-color .2s,opacity .2s}
+.idx{font:.72rem var(--f-mono);color:var(--muted)}
+.ghost .cell{border-style:dashed;border-color:var(--line);background:transparent}
+.cell.le{background:var(--le-bg);border-color:var(--le)}
+.cell.gt{background:var(--gt-bg);border-color:var(--gt)}
+.cell.pivot{background:var(--piv-bg);border-color:var(--piv);color:var(--piv)}
+.cell.final{background:var(--final-bg);border-color:var(--final-bg);color:var(--final-fg)}
+.cell.dim{opacity:.32}
+.cell.cur{box-shadow:0 0 0 3px var(--accent)}
+.cell.cmp{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.cell.max{background:var(--piv-bg);border-color:var(--piv)}
+.cell.swapped{background:var(--swap-bg)}
+.cell.ok{border-color:var(--le)}
+.cell.empty{color:var(--muted);border-style:dashed}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--muted);justify-content:center}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:14px;border-radius:3px;border:2px solid var(--line-strong);background:var(--surface);display:inline-block}
+.sw.le{background:var(--le-bg);border-color:var(--le)}.sw.gt{background:var(--gt-bg);border-color:var(--gt)}.sw.pivot{background:var(--piv-bg);border-color:var(--piv)}.sw.final{background:var(--final-bg);border-color:var(--final-bg)}.sw.swapped{background:var(--swap-bg)}.sw.cmp{border-color:var(--accent)}.sw.max{background:var(--piv-bg);border-color:var(--piv)}
+.rowlabel{font:600 .8rem var(--f-mono);color:var(--muted);min-width:1.6rem;align-self:center;padding-top:2.4em}
+.trow{display:flex;gap:8px;width:max-content;margin:0 auto}
+/* stack */
+.stack{display:grid;gap:3px;font:.82rem var(--f-mono)}
+.stack div{padding:3px 8px;border-left:3px solid var(--line);background:var(--surface-2);border-radius:0 4px 4px 0}
+.stack div:last-child{border-left-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.stack .none{color:var(--muted);border:0;background:none}
+/* controls */
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.controls .grow{flex:1 1 160px;min-width:0;display:flex;align-items:center;gap:8px}
+.controls input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+.stepno{font:.85rem var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.switch{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:.9rem;cursor:pointer;padding:6px 10px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface)}
+.switch input{accent-color:var(--piv);width:16px;height:16px}
+.switch.on{border-color:var(--piv);background:var(--piv-bg)}
+.score{font:.85rem var(--f-mono);color:var(--muted)}
+/* message & quiz */
+.msg{font-size:1rem;max-width:70ch}
+.msg b{font-weight:600}
+.msg code,.quiz code{font-family:var(--f-mono);font-size:.92em;background:var(--surface-2);padding:0 4px;border-radius:3px}
+.quiz{border:2px solid var(--piv);background:var(--surface);border-radius:10px;padding:14px 16px;display:grid;gap:10px}
+.quiz .qh{font:700 .78rem var(--f-head);text-transform:uppercase;letter-spacing:.08em;color:var(--piv)}
+.quiz .qq{font-size:1.05rem;font-weight:600}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{font:500 .95rem var(--f-ui);padding:8px 14px;border-radius:6px;border:2px solid var(--line-strong);background:var(--surface-2);color:var(--ink);cursor:pointer;text-align:left}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.right{border-color:var(--ok);background:var(--le-bg)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-bg)}
+.opt:disabled{cursor:default}
+.fb{font-weight:600}.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+/* pseudocode */
+.code{font:.86rem/1.55 var(--f-mono);display:grid;gap:12px;overflow-x:auto}
+.block{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.block .bt{padding:5px 10px;background:var(--surface-2);font-weight:600;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.block .bt small{color:var(--muted);font-weight:400}
+.block.active .bt{background:var(--accent-soft);color:var(--ink)}
+.ln{display:flex;padding:1px 10px 1px 0;white-space:pre;border-left:4px solid transparent}
+.ln .no{width:2.4em;text-align:right;color:var(--muted);padding-right:10px;flex:none}
+.ln.on{background:var(--accent-soft);border-left-color:var(--accent);font-weight:600}
+.ln .cm{color:var(--muted);font-weight:400}
+/* vars */
+.vars{display:flex;flex-wrap:wrap;gap:6px}
+.var{font:.88rem var(--f-mono);padding:4px 9px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.var b{color:var(--accent)}
+.muted{color:var(--muted);font-size:.88rem}
+/* log */
+.log{display:grid;gap:4px;font:.85rem var(--f-mono);max-height:340px;overflow:auto}
+.logrow{display:flex;gap:12px;align-items:baseline;padding:3px 6px;border-radius:4px;white-space:nowrap}
+.logrow:last-child{background:var(--accent-soft)}
+.logrow .lbl{color:var(--muted);min-width:19em}
+.logrow .v{display:inline-block;min-width:2.1em;text-align:right}
+.logrow .v.h{color:var(--piv);font-weight:600}
+/* heap tree */
+.treewrap{overflow-x:auto}
+.treewrap svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.edge{stroke:var(--line-strong);stroke-width:2}
+.edge.out{stroke-dasharray:4 4;opacity:.45}
+.tn circle{fill:var(--surface);stroke:var(--line-strong);stroke-width:2}
+.tn text{fill:var(--ink);font:600 15px var(--f-mono);text-anchor:middle;dominant-baseline:central}
+.tn .ti{fill:var(--muted);font:11px var(--f-mono)}
+.tn.cmp circle{stroke:var(--accent);stroke-width:3}
+.tn.cur circle{stroke:var(--accent);stroke-width:4}
+.tn.max circle{fill:var(--piv-bg);stroke:var(--piv);stroke-width:3}
+.tn.swapped circle{fill:var(--swap-bg)}
+.tn.final circle{fill:var(--final-bg);stroke:var(--final-bg)}
+.tn.final text.tv{fill:var(--final-fg)}
+.tn.final{opacity:.55}
+/* mergesort tree */
+.mtree{display:grid;gap:8px 4px;min-width:max-content}
+.mnode{display:flex;justify-content:center;gap:2px;padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);font:600 .85rem var(--f-mono);margin:0 2px}
+.mnode span{min-width:1.5em;text-align:center}
+.mnode.st-wait{opacity:.5;border-style:dashed}
+.mnode.st-split{background:var(--surface)}
+.mnode.st-active{border:2px solid var(--accent);background:var(--accent-soft)}
+.mnode.st-done{background:var(--le-bg);border-color:var(--le)}
+.mpanel{display:grid;gap:6px;font:.95rem var(--f-mono)}
+.mpanel .r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mpanel .r>b{min-width:5.5em;font-weight:600;color:var(--muted)}
+.chip{display:inline-grid;place-items:center;min-width:2em;height:2em;padding:0 4px;border:2px solid var(--line-strong);border-radius:5px;background:var(--surface);font-weight:600}
+.chip.first{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.chip.new{background:var(--swap-bg)}
+/* radix */
+.radix{display:flex;gap:6px;width:max-content;margin:0 auto;align-items:flex-start}
+.rcol{display:grid;gap:3px;justify-items:center}
+.rcol .rh{font:600 .72rem var(--f-ui);color:var(--muted);text-align:center;max-width:7em;min-height:2.4em}
+.rnum{font:1.05rem var(--f-mono);padding:2px 8px;border-radius:4px;border:1px solid transparent;letter-spacing:.06em}
+.rnum.hl{border-color:var(--accent);background:var(--accent-soft)}
+.rnum .sd{font-weight:700;color:var(--ink)}
+.rnum .ud{color:var(--muted)}
+.rnum .cd{color:var(--piv);font-weight:700;text-decoration:underline}
+.rarrow{align-self:center;color:var(--muted);font-size:1.2rem}
+.buckets{display:grid;grid-template-columns:repeat(10,minmax(3.4rem,1fr));gap:4px;min-width:36rem}
+.bucket{border:1px solid var(--line);border-radius:6px;min-height:5rem;display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px;background:var(--surface-2);font:.85rem var(--f-mono)}
+.bucket .bh{font-weight:600;color:var(--muted);border-bottom:1px solid var(--line);width:100%;text-align:center}
+.bucket .bn.new{background:var(--swap-bg);border-radius:3px;padding:0 3px}
+.kbd{font:.78rem var(--f-mono);border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:4px;padding:0 4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style>
+.hright{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end}
+.lang{display:inline-flex;border:1px solid var(--line-strong);border-radius:999px;overflow:hidden;background:var(--surface)}
+.lang button{font:600 .8rem var(--f-mono);padding:6px 11px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+</style>
+<div class="wrap">
+  <header>
+    <h1>Sortier-Trainer<small data-t="subtitle"></small></h1>
+    <div class="hright">
+      <nav class="tabs" role="tablist" id="tabs"></nav>
+      <div class="lang" id="lang" role="group" aria-label="Sprache / Язык / Language">
+        <button data-l="ru">RU</button><button data-l="de">DE</button><button data-l="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="card info" id="info" aria-live="polite"></section>
+
+  <section class="card">
+    <div class="inputbar">
+      <label for="arrInput" data-t="arrLabel"></label>
+      <input id="arrInput" type="text" inputmode="numeric" autocomplete="off" spellcheck="false">
+      <button class="btn primary" id="applyBtn" data-t="apply"></button>
+      <button class="btn" id="exBtn" data-t="example"></button>
+      <button class="btn" id="rndBtn" data-t="random"></button>
+      <div class="err" id="err" role="alert"></div>
+    </div>
+  </section>
+
+  <div class="main">
+    <div class="leftcol">
+      <section class="card stage" id="stage"></section>
+      <section class="card controls">
+        <button class="btn" id="firstBtn">⏮</button>
+        <button class="btn" id="prevBtn" data-t="prev"></button>
+        <button class="btn primary" id="nextBtn" data-t="next"></button>
+        <button class="btn" id="playBtn"></button>
+        <button class="btn" id="lastBtn">⏭</button>
+        <div class="grow"><input type="range" id="slider" min="0" max="0" value="0" aria-label="Step"><span class="stepno" id="stepno"></span></div>
+        <label class="switch" id="practiceWrap"><input type="checkbox" id="practice"> Übungsmodus</label>
+        <span class="score" id="score"></span>
+      </section>
+      <section id="quizBox" hidden></section>
+      <section class="card"><h2 data-t="whatHappens"></h2><div class="msg" id="msg"></div></section>
+    </div>
+    <div class="rightcol">
+      <section class="card"><h2 data-t="hCode"></h2><div class="code" id="code"></div></section>
+      <section class="card"><h2 data-t="hVars"></h2><div class="vars" id="vars"></div></section>
+      <section class="card" id="stackCard"><h2 data-t="hStack"></h2><div class="stack" id="stack"></div></section>
+    </div>
+  </div>
+
+  <section class="card"><h2 data-t="hLog"></h2><div class="log" id="log"></div></section>
+  <p class="muted" data-th="keysHelp"></p>
+</div>
+
+<script>
+/* ---------------- Übersetzungen: ru / de / en ---------------- */
+const TX={
+ subtitle:{ru:'Пошаговые сортировки по Pseudocode из AlgDat-Skript (Kapitel 5)',de:'Sortierverfahren Schritt für Schritt nach dem Pseudocode aus dem AlgDat-Skript (Kapitel 5)',en:'Sorting algorithms step by step, following the pseudocode from the AlgDat lecture notes (chapter 5)'},
+ arrLabel:{ru:'Массив A',de:'Feld A',en:'Array A'},
+ apply:{ru:'Применить',de:'Übernehmen',en:'Apply'},
+ example:{ru:'Пример из Skript',de:'Beispiel aus dem Skript',en:'Example from notes'},
+ random:{ru:'Случайный',de:'Zufällig',en:'Random'},
+ prev:{ru:'◀ Назад',de:'◀ Zurück',en:'◀ Back'},
+ next:{ru:'Дальше ▶',de:'Weiter ▶',en:'Next ▶'},
+ play:{ru:'▶ Авто',de:'▶ Auto',en:'▶ Auto'},
+ pause:{ru:'⏸ Пауза',de:'⏸ Pause',en:'⏸ Pause'},
+ whatHappens:{ru:'Что происходит',de:'Was passiert',en:'What happens'},
+ hCode:{ru:'Pseudocode (Skript)',de:'Pseudocode (Skript)',en:'Pseudocode (lecture notes)'},
+ hVars:{ru:'Переменные',de:'Variablen',en:'Variables'},
+ hStack:{ru:'Aufrufstapel (рекурсия)',de:'Aufrufstapel (Rekursion)',en:'Call stack (recursion)'},
+ hLog:{ru:'Verlauf — так записывают в Klausur',de:'Verlauf — so schreibt man es in der Klausur',en:'Trace — how you write it in the exam'},
+ keysHelp:{ru:'Клавиши: <span class="kbd">→</span> дальше, <span class="kbd">←</span> назад, <span class="kbd">Пробел</span> авто. В режиме <b>Übungsmodus</b> перед важными шагами нужно сначала угадать, что произойдёт.',
+   de:'Tasten: <span class="kbd">→</span> weiter, <span class="kbd">←</span> zurück, <span class="kbd">Leertaste</span> Auto. Im <b>Übungsmodus</b> musst du vor wichtigen Schritten erst vorhersagen, was passiert.',
+   en:'Keys: <span class="kbd">→</span> next, <span class="kbd">←</span> back, <span class="kbd">Space</span> auto. In <b>Übungsmodus</b> (practice mode) you predict what happens before key steps are shown.'},
+ stepNo:{ru:(i,n)=>`Шаг ${i} / ${n}`,de:(i,n)=>`Schritt ${i} / ${n}`,en:(i,n)=>`Step ${i} / ${n}`},
+ score:{ru:(o,t)=>`Верно: ${o} / ${t}`,de:(o,t)=>`Richtig: ${o} / ${t}`,en:(o,t)=>`Correct: ${o} / ${t}`},
+ stackEmpty:{ru:'пусто',de:'leer',en:'empty'},
+ logEmpty:{ru:'Пока пусто.',de:'Noch leer.',en:'Empty so far.'},
+ quizHead:{ru:'Übung — угадай следующий шаг',de:'Übung — sag den nächsten Schritt voraus',en:'Practice — predict the next step'},
+ right:{ru:'Верно!',de:'Richtig!',en:'Correct!'},
+ wrong:{ru:a=>'Неверно. Правильный ответ: '+a,de:a=>'Falsch. Richtig ist: '+a,en:a=>'Wrong. The right answer: '+a},
+ reveal:{ru:'Показать шаг ▶',de:'Schritt zeigen ▶',en:'Show step ▶'},
+ eEmpty:{ru:'Введи числа через запятую или пробел.',de:'Gib Zahlen ein, getrennt durch Komma oder Leerzeichen.',en:'Enter numbers separated by commas or spaces.'},
+ eInt:{ru:'Только целые числа, например: 5, 3, 8, 1',de:'Nur ganze Zahlen, z. B.: 5, 3, 8, 1',en:'Whole numbers only, e.g. 5, 3, 8, 1'},
+ eMin2:{ru:'Нужно минимум 2 числа.',de:'Mindestens 2 Zahlen.',en:'At least 2 numbers.'},
+ eMax:{ru:(n,m)=>`Для ${n} максимум ${m} чисел (чтобы всё помещалось на экране).`,de:(n,m)=>`Für ${n} höchstens ${m} Zahlen (damit alles auf den Bildschirm passt).`,en:(n,m)=>`${n} takes at most ${m} numbers (so everything fits on screen).`},
+ eRange0:{ru:(n,m)=>`Для ${n} нужны числа от 0 до ${m}.`,de:(n,m)=>`${n} braucht Zahlen von 0 bis ${m}.`,en:(n,m)=>`${n} needs numbers from 0 to ${m}.`},
+ eRange:{ru:(a,b)=>`Числа от ${a} до ${b}.`,de:(a,b)=>`Zahlen von ${a} bis ${b}.`,en:(a,b)=>`Numbers from ${a} to ${b}.`},
+ vPass:{ru:'Durchlauf',de:'Durchlauf',en:'pass'},
+ logIn:{ru:'Eingabe',de:'Eingabe',en:'Input'},
+ /* legends */
+ lgLe:{ru:'≤ x (зона i)',de:'≤ x (Bereich bis i)',en:'≤ x (up to i)'},
+ lgGt:{ru:'&gt; x',de:'&gt; x',en:'&gt; x'},
+ lgPiv:{ru:'Pivot x',de:'Pivot x',en:'pivot x'},
+ lgJ:{ru:'j — текущий',de:'j — aktuell',en:'j — current'},
+ lgFin:{ru:'на своём месте',de:'an endgültiger Stelle',en:'in final place'},
+ lgSw:{ru:'только что обмен',de:'gerade getauscht',en:'just swapped'},
+ lgCmp:{ru:'сравниваем',de:'Vergleich',en:'comparing'},
+ lgSw2:{ru:'обмен',de:'Tausch',en:'swap'},
+ lgFin2:{ru:'точно на месте',de:'sicher an richtiger Stelle',en:'surely in place'},
+ lgHeapI:{ru:'i / дети l, r',de:'i / Kinder l, r',en:'i / children l, r'},
+ lgOut:{ru:'вне Heap (отсортировано)',de:'nicht mehr im Heap (sortiert)',en:'outside heap (sorted)'},
+ lgCall:{ru:'текущий вызов',de:'aktueller Aufruf',en:'current call'},
+ lgRet:{ru:'отсортировано (return)',de:'sortiert (return)',en:'sorted (return)'},
+ heapNote:{ru:h=>`Heapsize h = ${h}. Пунктир — элементы уже не в Heap.`,de:h=>`Heapsize h = ${h}. Gestrichelt: gehört nicht mehr zum Heap.`,en:h=>`Heap size h = ${h}. Dashed: no longer part of the heap.`},
+ countNote:{ru:k=>`k = ${k}. Индексы C — это сами ключи 0..k.`,de:k=>`k = ${k}. Die Indizes von C sind die Schlüssel 0..k.`,en:k=>`k = ${k}. The indices of C are the keys 0..k.`},
+ radixNote:{ru:'Жирные цифры — уже отсортированные Stellen, подчёркнутая — текущая.',de:'Fett: bereits sortierte Stellen. Unterstrichen: aktuelle Stelle.',en:'Bold digits: positions already sorted. Underlined: current position.'},
+ empty:{ru:'() пусто',de:'() leer',en:'() empty'},
+ colIn:{ru:'Eingabe',de:'Eingabe',en:'Input'},
+ colAfter:{ru:i=>`nach ${i}. Stelle`,de:i=>`nach ${i}. Stelle`,en:i=>`after digit ${i}`},
+ /* ---- Bubblesort ---- */
+ b0:{ru:'Начальное состояние. BUBBLESORT много раз проходит по массиву слева направо и меняет <b>соседние</b> элементы, если они стоят в неправильном порядке. Повторяет, пока за целый проход не было ни одного обмена.',
+     de:'Ausgangszustand. BUBBLESORT läuft wiederholt von links nach rechts durch das Feld und vertauscht <b>benachbarte</b> Elemente, die falsch herum stehen. Das wiederholt sich, bis ein ganzer Durchlauf ohne Tausch bleibt.',
+     en:'Initial state. BUBBLESORT walks through the array from left to right again and again and swaps <b>neighbouring</b> elements that are in the wrong order. It repeats until a whole pass makes no swap.'},
+ bPass:{ru:p=>`<b>Проход ${p}</b>: <code>swapped ← false</code>.`,de:p=>`<b>Durchlauf ${p}</b>: <code>swapped ← false</code>.`,en:p=>`<b>Pass ${p}</b>: <code>swapped ← false</code>.`},
+ bCmp:{ru:(i,a,b)=>`i = ${i}: сравниваем A[${i}] = <b>${a}</b> и A[${i+1}] = <b>${b}</b>. Верно ли A[i] &gt; A[i+1]?`,de:(i,a,b)=>`i = ${i}: Vergleiche A[${i}] = <b>${a}</b> und A[${i+1}] = <b>${b}</b>. Gilt A[i] &gt; A[i+1]?`,en:(i,a,b)=>`i = ${i}: compare A[${i}] = <b>${a}</b> and A[${i+1}] = <b>${b}</b>. Is A[i] &gt; A[i+1]?`},
+ bQ:{ru:(i,a,b)=>`A[${i}] = ${a} > A[${i+1}] = ${b}? Что будет?`,de:(i,a,b)=>`A[${i}] = ${a} > A[${i+1}] = ${b}? Was passiert?`,en:(i,a,b)=>`A[${i}] = ${a} > A[${i+1}] = ${b}? What happens?`},
+ oSwap:{ru:'Tausch (обмен)',de:'Tausch',en:'Swap'},
+ oNoSwap:{ru:'Без обмена',de:'Kein Tausch',en:'No swap'},
+ bSwap:{ru:(a,b)=>`${a} &gt; ${b} → меняем местами. <code>swapped ← true</code>. Большой элемент «всплывает» дальше вправо.`,de:(a,b)=>`${a} &gt; ${b} → tauschen. <code>swapped ← true</code>. Das große Element „blubbert“ weiter nach rechts.`,en:(a,b)=>`${a} &gt; ${b} → swap them. <code>swapped ← true</code>. The large element "bubbles" further right.`},
+ bNo:{ru:(a,b)=>`${a} ≤ ${b} → порядок правильный, ничего не меняем.`,de:(a,b)=>`${a} ≤ ${b} → Reihenfolge stimmt, kein Tausch.`,en:(a,b)=>`${a} ≤ ${b} → order is fine, nothing changes.`},
+ bEndQ:{ru:p=>`Конец прохода ${p}. Будет ли ещё один проход?`,de:p=>`Ende von Durchlauf ${p}. Gibt es noch einen Durchlauf?`,en:p=>`End of pass ${p}. Will there be another pass?`},
+ oMore:{ru:'Да: swapped = true',de:'Ja: swapped = true',en:'Yes: swapped = true'},
+ oStop:{ru:'Нет: swapped = false → Ende',de:'Nein: swapped = false → Ende',en:'No: swapped = false → done'},
+ bEndYes:{ru:p=>`Проход ${p} закончен, <code>swapped = true</code> → <code>until not swapped</code> не выполнено, нужен ещё проход. Заметь: после прохода ${p} последние ${p} элемент(а) уже на своих местах (тёмные).`,
+   de:p=>`Durchlauf ${p} fertig, <code>swapped = true</code> → <code>until not swapped</code> ist nicht erfüllt, also noch ein Durchlauf. Beachte: nach Durchlauf ${p} stehen die letzten ${p} Elemente sicher richtig (dunkel).`,
+   en:p=>`Pass ${p} done, <code>swapped = true</code> → <code>until not swapped</code> is not met, so another pass. Note: after pass ${p} the last ${p} element(s) are surely in place (dark).`},
+ bEndNo:{ru:p=>`Проход ${p} закончен без единого обмена: <code>swapped = false</code> → цикл <code>repeat … until not swapped</code> завершается.`,de:p=>`Durchlauf ${p} ohne einen einzigen Tausch: <code>swapped = false</code> → die Schleife <code>repeat … until not swapped</code> endet.`,en:p=>`Pass ${p} made no swap: <code>swapped = false</code> → the <code>repeat … until not swapped</code> loop ends.`},
+ logPass:{ru:p=>`nach Durchlauf ${p}`,de:p=>`nach Durchlauf ${p}`,en:p=>`after pass ${p}`},
+ bDone:{ru:p=>`<b>Fertig.</b> Массив отсортирован за ${p} проход(а). Последний проход нужен только чтобы убедиться, что обменов больше нет.`,de:p=>`<b>Fertig.</b> Sortiert nach ${p} Durchläufen. Der letzte Durchlauf bestätigt nur, dass kein Tausch mehr nötig ist.`,en:p=>`<b>Done.</b> Sorted after ${p} passes. The last pass only confirms that no swap is needed any more.`},
+ /* ---- Mergesort ---- */
+ m0:{ru:'Начальное состояние. Mergesort: <b>Teile</b> — делим массив пополам, <b>Herrsche</b> — рекурсивно сортируем половины, <b>Kombiniere</b> — сливаем (MERGE) две отсортированные половины.',de:'Ausgangszustand. Mergesort: <b>Teile</b> das Feld in zwei Hälften, <b>Herrsche</b> — sortiere die Hälften rekursiv, <b>Kombiniere</b> — füge die zwei sortierten Hälften mit MERGE zusammen.',en:'Initial state. Mergesort: <b>divide</b> the array into halves, <b>conquer</b> by sorting the halves recursively, <b>combine</b> the two sorted halves with MERGE.'},
+ mRes0:{ru:'<code>result ← ()</code> — начинаем с пустого списка.',de:'<code>result ← ()</code> — wir starten mit einer leeren Liste.',en:'<code>result ← ()</code> — start with an empty list.'},
+ mCmp:{ru:(a,b)=>`Оба списка не пусты. Сравниваем первые элементы: left[0] = <b>${a}</b>, right[0] = <b>${b}</b>.`,de:(a,b)=>`Beide Listen sind nicht leer. Vergleiche die ersten Elemente: left[0] = <b>${a}</b>, right[0] = <b>${b}</b>.`,en:(a,b)=>`Both lists are non-empty. Compare the first elements: left[0] = <b>${a}</b>, right[0] = <b>${b}</b>.`},
+ mQ:{ru:(a,b)=>`left[0] = ${a}, right[0] = ${b}. Какой элемент добавится в result?`,de:(a,b)=>`left[0] = ${a}, right[0] = ${b}. Welches Element kommt in result?`,en:(a,b)=>`left[0] = ${a}, right[0] = ${b}. Which element goes into result?`},
+ mTakeL:{ru:(v,b,eq)=>`${v} ≤ ${b} → берём <b>${v}</b> из left и удаляем его из left.${eq?' При равенстве берём из left — поэтому Mergesort <b>stabil</b>.':''}`,de:(v,b,eq)=>`${v} ≤ ${b} → nimm <b>${v}</b> aus left und entferne es dort.${eq?' Bei Gleichheit wird aus left genommen — deshalb ist Mergesort <b>stabil</b>.':''}`,en:(v,b,eq)=>`${v} ≤ ${b} → take <b>${v}</b> from left and remove it there.${eq?' On a tie we take from left — that is why Mergesort is <b>stable</b>.':''}`},
+ mTakeR:{ru:(a,v)=>`${a} &gt; ${v} → берём <b>${v}</b> из right и удаляем его из right.`,de:(a,v)=>`${a} &gt; ${v} → nimm <b>${v}</b> aus right und entferne es dort.`,en:(a,v)=>`${a} &gt; ${v} → take <b>${v}</b> from right and remove it there.`},
+ mRest:{ru:(r,res)=>`Один список пуст → остаток ${r} просто добавляем в конец (он уже отсортирован). result = ${res}.`,de:(r,res)=>`Eine Liste ist leer → den Rest ${r} einfach anhängen (er ist schon sortiert). result = ${res}.`,en:(r,res)=>`One list is empty → append the rest ${r} (it is already sorted). result = ${res}.`},
+ msBase:{ru:n=>`length(A) = ${n} ≤ 1 → <code>return A</code>. Один элемент — уже отсортирован (Rekursionsanker).`,de:n=>`length(A) = ${n} ≤ 1 → <code>return A</code>. Ein Element ist schon sortiert (Rekursionsanker).`,en:n=>`length(A) = ${n} ≤ 1 → <code>return A</code>. One element is already sorted (base case).`},
+ msSplit:{ru:(n,m,L,R)=>`middle = ⌊${n}/2⌋ = ${m}. left = ${L}, right = ${R}.`,de:(n,m,L,R)=>`middle = ⌊${n}/2⌋ = ${m}. left = ${L}, right = ${R}.`,en:(n,m,L,R)=>`middle = ⌊${n}/2⌋ = ${m}. left = ${L}, right = ${R}.`},
+ msRecL:{ru:L=>`Рекурсия: <code>left ← MERGESORT(${L})</code>.`,de:L=>`Rekursion: <code>left ← MERGESORT(${L})</code>.`,en:L=>`Recursion: <code>left ← MERGESORT(${L})</code>.`},
+ msRecR:{ru:(l,R)=>`left отсортирован: ${l}. Рекурсия: <code>right ← MERGESORT(${R})</code>.`,de:(l,R)=>`left ist sortiert: ${l}. Rekursion: <code>right ← MERGESORT(${R})</code>.`,en:(l,R)=>`left is sorted: ${l}. Recursion: <code>right ← MERGESORT(${R})</code>.`},
+ msQ:{ru:(l,r,a,b)=>`left = ${l}, right = ${r}. left[last] = ${a} > right[first] = ${b}? Нужен MERGE?`,de:(l,r,a,b)=>`left = ${l}, right = ${r}. left[last] = ${a} > right[first] = ${b}? Ist MERGE nötig?`,en:(l,r,a,b)=>`left = ${l}, right = ${r}. left[last] = ${a} > right[first] = ${b}? Is MERGE needed?`},
+ oMergeY:{ru:'Да → MERGE(left, right)',de:'Ja → MERGE(left, right)',en:'Yes → MERGE(left, right)'},
+ oMergeN:{ru:'Нет → просто склеить (left, right)',de:'Nein → einfach anhängen (left, right)',en:'No → just append (left, right)'},
+ msNeed:{ru:(a,b)=>`left[last] = ${a} &gt; right[first] = ${b} → половины перекрываются, нужен <b>MERGE</b>.`,de:(a,b)=>`left[last] = ${a} &gt; right[first] = ${b} → die Hälften überlappen, <b>MERGE</b> ist nötig.`,en:(a,b)=>`left[last] = ${a} &gt; right[first] = ${b} → the halves overlap, <b>MERGE</b> is needed.`},
+ msNoNeed:{ru:(a,b)=>`left[last] = ${a} ≤ right[first] = ${b} → всё в left уже меньше всего в right. MERGE не нужен, просто склеиваем.`,de:(a,b)=>`left[last] = ${a} ≤ right[first] = ${b} → alles in left ist schon kleiner als alles in right. Kein MERGE, einfach anhängen.`,en:(a,b)=>`left[last] = ${a} ≤ right[first] = ${b} → everything in left is already smaller than everything in right. No MERGE, just append.`},
+ msRet:{ru:(r,lo,hi)=>`return ${r} — Teilfeld A[${lo}..${hi}] отсортирован.`,de:(r,lo,hi)=>`return ${r} — Teilfeld A[${lo}..${hi}] ist sortiert.`,en:(r,lo,hi)=>`return ${r} — subarray A[${lo}..${hi}] is sorted.`},
+ logSorted:{ru:(lo,hi)=>`A[${lo}..${hi}] sortiert`,de:(lo,hi)=>`A[${lo}..${hi}] sortiert`,en:(lo,hi)=>`A[${lo}..${hi}] sorted`},
+ mDone:{ru:'<b>Fertig.</b> Mergesort: Θ(n lg n) всегда, stabil, но <b>nicht in-place</b> (нужны дополнительные списки).',de:'<b>Fertig.</b> Mergesort: immer Θ(n lg n), stabil, aber <b>nicht in-place</b> (zusätzliche Listen nötig).',en:'<b>Done.</b> Mergesort: always Θ(n lg n), stable, but <b>not in-place</b> (needs extra lists).'},
+ /* ---- Quicksort ---- */
+ q0:{ru:'Начальное состояние. Вызов: <code>QUICKSORT(A, 0, length(A) − 1)</code>. Идея: выбрать Pivot, разложить Teilfeld на «≤ Pivot» | Pivot | «&gt; Pivot», потом рекурсия слева и справа.',de:'Ausgangszustand. Aufruf: <code>QUICKSORT(A, 0, length(A) − 1)</code>. Idee: Pivot wählen, Teilfeld aufteilen in „≤ Pivot“ | Pivot | „&gt; Pivot“, dann Rekursion links und rechts.',en:'Initial state. Call: <code>QUICKSORT(A, 0, length(A) − 1)</code>. Idea: choose a pivot, split the subarray into "≤ pivot" | pivot | "&gt; pivot", then recurse left and right.'},
+ qP1:{ru:(r,x)=>`<code>x ← A[r] = A[${r}] = ${x}</code>. Это <b>Pivotelement</b>. В Skript Pivot всегда <b>последний</b> элемент Teilfeld.`,de:(r,x)=>`<code>x ← A[r] = A[${r}] = ${x}</code>. Das ist das <b>Pivotelement</b>. Im Skript ist das Pivot immer das <b>letzte</b> Element des Teilfelds.`,en:(r,x)=>`<code>x ← A[r] = A[${r}] = ${x}</code>. This is the <b>pivot</b>. In the notes the pivot is always the <b>last</b> element of the subarray.`},
+ qP2:{ru:p=>`<code>i ← p − 1 = ${p-1}</code>. i — это <b>конец зелёной зоны «≤ x»</b>. Пока зона пустая, поэтому i стоит перед p.`,de:p=>`<code>i ← p − 1 = ${p-1}</code>. i markiert das <b>Ende des grünen Bereichs „≤ x“</b>. Der ist noch leer, deshalb steht i vor p.`,en:p=>`<code>i ← p − 1 = ${p-1}</code>. i marks the <b>end of the green "≤ x" zone</b>. It is still empty, so i sits before p.`},
+ qJ:{ru:(j,v,x)=>`j = ${j}: смотрим на A[${j}] = <b>${v}</b>. Проверяем <code>A[j] ≤ x</code>, то есть ${v} ≤ ${x}?`,de:(j,v,x)=>`j = ${j}: Wir betrachten A[${j}] = <b>${v}</b>. Prüfe <code>A[j] ≤ x</code>, also ${v} ≤ ${x}?`,en:(j,v,x)=>`j = ${j}: look at A[${j}] = <b>${v}</b>. Check <code>A[j] ≤ x</code>, i.e. ${v} ≤ ${x}?`},
+ qQ:{ru:(j,v,x)=>`A[${j}] = ${v} ≤ x = ${x}? Что сделает PARTITION?`,de:(j,v,x)=>`A[${j}] = ${v} ≤ x = ${x}? Was macht PARTITION?`,en:(j,v,x)=>`A[${j}] = ${v} ≤ x = ${x}? What does PARTITION do?`},
+ oQY:{ru:'Да → i ← i+1, swap A[i] ↔ A[j]',de:'Ja → i ← i+1, tausche A[i] ↔ A[j]',en:'Yes → i ← i+1, swap A[i] ↔ A[j]'},
+ oQN:{ru:'Нет → ничего, j идёт дальше',de:'Nein → nichts, j läuft weiter',en:'No → nothing, j moves on'},
+ qSame:{ru:(b,x,i)=>`${b} ≤ ${x} → <code>i ← ${i}</code>. Теперь i = j, swap A[${i}] ↔ A[${i}] меняет элемент сам с собой — массив не меняется, просто зелёная зона выросла.`,de:(b,x,i)=>`${b} ≤ ${x} → <code>i ← ${i}</code>. Jetzt ist i = j, der Tausch A[${i}] ↔ A[${i}] tauscht das Element mit sich selbst — das Feld bleibt gleich, nur der grüne Bereich wächst.`,en:(b,x,i)=>`${b} ≤ ${x} → <code>i ← ${i}</code>. Now i = j, so swapping A[${i}] ↔ A[${i}] swaps the element with itself — the array stays the same, only the green zone grows.`},
+ qSwap:{ru:(b,x,i,j,a)=>`${b} ≤ ${x} → <code>i ← ${i}</code>, swap A[${i}] ↔ A[${j}]: <b>${b}</b> переходит в зелёную зону «≤ x», а <b>${a}</b> (он был &gt; x) уезжает на место j.`,de:(b,x,i,j,a)=>`${b} ≤ ${x} → <code>i ← ${i}</code>, tausche A[${i}] ↔ A[${j}]: <b>${b}</b> kommt in den grünen Bereich „≤ x“, <b>${a}</b> (war &gt; x) wandert an die Stelle j.`,en:(b,x,i,j,a)=>`${b} ≤ ${x} → <code>i ← ${i}</code>, swap A[${i}] ↔ A[${j}]: <b>${b}</b> joins the green "≤ x" zone, and <b>${a}</b> (which was &gt; x) moves to position j.`},
+ qNo:{ru:(v,x)=>`${v} &gt; ${x} → условие ложно, <b>ничего не делаем</b>. Элемент остаётся в оранжевой зоне «&gt; x», j двигается дальше.`,de:(v,x)=>`${v} &gt; ${x} → Bedingung falsch, <b>nichts passiert</b>. Das Element bleibt im orangen Bereich „&gt; x“, j läuft weiter.`,en:(v,x)=>`${v} &gt; ${x} → condition false, <b>nothing happens</b>. The element stays in the orange "&gt; x" zone, j moves on.`},
+ qPivQ:{ru:(i,x)=>`Цикл for закончен, i = ${i}. На какую позицию встанет Pivot x = ${x}?`,de:(i,x)=>`Die for-Schleife ist fertig, i = ${i}. An welche Position kommt das Pivot x = ${x}?`,en:(i,x)=>`The for loop is done, i = ${i}. Which position will pivot x = ${x} move to?`},
+ oIdx:{ru:v=>`Index ${v}`,de:v=>`Index ${v}`,en:v=>`index ${v}`},
+ qLoopEnd:{ru:(i,x)=>`j дошёл до r − 1, цикл for закончен. Слева (до i = ${i}) всё ≤ ${x}, дальше до r − 1 всё &gt; ${x}. Pivot ещё стоит в конце.`,de:(i,x)=>`j hat r − 1 erreicht, die for-Schleife ist fertig. Links (bis i = ${i}) ist alles ≤ ${x}, danach bis r − 1 alles &gt; ${x}. Das Pivot steht noch am Ende.`,en:(i,x)=>`j has reached r − 1, the for loop is done. On the left (up to i = ${i}) everything is ≤ ${x}, after that up to r − 1 everything is &gt; ${x}. The pivot is still at the end.`},
+ qPivSwap:{ru:(q,r,x)=>`<code>A[i+1] ↔ A[r]</code>: меняем A[${q}] ↔ A[${r}]. Pivot <b>${x}</b> встаёт на позицию ${q} — между зонами. Это его <b>окончательное место</b>.`,de:(q,r,x)=>`<code>A[i+1] ↔ A[r]</code>: tausche A[${q}] ↔ A[${r}]. Das Pivot <b>${x}</b> kommt an Position ${q} — zwischen die Bereiche. Das ist seine <b>endgültige Stelle</b>.`,en:(q,r,x)=>`<code>A[i+1] ↔ A[r]</code>: swap A[${q}] ↔ A[${r}]. Pivot <b>${x}</b> lands at position ${q}, between the zones. That is its <b>final place</b>.`},
+ logPart:{ru:(p,r,q)=>`PARTITION(A, ${p}, ${r}) → q = ${q}`,de:(p,r,q)=>`PARTITION(A, ${p}, ${r}) → q = ${q}`,en:(p,r,q)=>`PARTITION(A, ${p}, ${r}) → q = ${q}`},
+ qRet:{ru:(q,x)=>`<code>return i + 1 = ${q}</code>. Слева от ${q}: все ≤ ${x}, справа: все &gt; ${x} (но сами части ещё не отсортированы).`,de:(q,x)=>`<code>return i + 1 = ${q}</code>. Links von ${q}: alle ≤ ${x}, rechts: alle &gt; ${x} (die Teile selbst sind aber noch unsortiert).`,en:(q,x)=>`<code>return i + 1 = ${q}</code>. Left of ${q}: all ≤ ${x}, right: all &gt; ${x} (the parts themselves are not sorted yet).`},
+ qCall:{ru:(p,r)=>`Вызов <b>QUICKSORT(A, ${p}, ${r})</b>. p = ${p} &lt; r = ${r} → в Teilfeld ≥ 2 элементов, его надо разбить.`,de:(p,r)=>`Aufruf <b>QUICKSORT(A, ${p}, ${r})</b>. p = ${p} &lt; r = ${r} → das Teilfeld hat ≥ 2 Elemente und muss aufgeteilt werden.`,en:(p,r)=>`Call <b>QUICKSORT(A, ${p}, ${r})</b>. p = ${p} &lt; r = ${r} → the subarray has ≥ 2 elements and must be split.`},
+ qCallP:{ru:(p,r)=>`<code>q ← PARTITION(A, ${p}, ${r})</code>.`,de:(p,r)=>`<code>q ← PARTITION(A, ${p}, ${r})</code>.`,en:(p,r)=>`<code>q ← PARTITION(A, ${p}, ${r})</code>.`},
+ qLeft:{ru:(q,p)=>`q = ${q}. Теперь рекурсивно сортируем <b>левую</b> часть: QUICKSORT(A, ${p}, ${q-1}).`,de:(q,p)=>`q = ${q}. Jetzt wird der <b>linke</b> Teil rekursiv sortiert: QUICKSORT(A, ${p}, ${q-1}).`,en:(q,p)=>`q = ${q}. Now sort the <b>left</b> part recursively: QUICKSORT(A, ${p}, ${q-1}).`},
+ qRight:{ru:(q,r)=>`Левая часть готова. Теперь <b>правая</b> часть: QUICKSORT(A, ${q+1}, ${r}).`,de:(q,r)=>`Der linke Teil ist fertig. Jetzt der <b>rechte</b> Teil: QUICKSORT(A, ${q+1}, ${r}).`,en:(q,r)=>`The left part is done. Now the <b>right</b> part: QUICKSORT(A, ${q+1}, ${r}).`},
+ qBase:{ru:(p,r,v)=>`Вызов <b>QUICKSORT(A, ${p}, ${r})</b>. Условие p &lt; r ложно → ${p===r?`Teilfeld из одного элемента A[${p}] = ${v}`:'Teilfeld пустое'}. Делать нечего (Rekursionsanker), возврат.`,de:(p,r,v)=>`Aufruf <b>QUICKSORT(A, ${p}, ${r})</b>. p &lt; r ist falsch → ${p===r?`Teilfeld mit einem Element A[${p}] = ${v}`:'Teilfeld ist leer'}. Nichts zu tun (Rekursionsanker), zurück.`,en:(p,r,v)=>`Call <b>QUICKSORT(A, ${p}, ${r})</b>. p &lt; r is false → ${p===r?`a single element A[${p}] = ${v}`:'empty subarray'}. Nothing to do (base case), return.`},
+ qDone:{ru:'<b>Fertig.</b> Каждый элемент когда-то был Pivot или остался один в Teilfeld — значит всё на своих местах. Quicksort: in-place, nicht stabil, Average O(n lg n), Worst-Case O(n²) (например, уже отсортированный массив).',de:'<b>Fertig.</b> Jedes Element war einmal Pivot oder allein in einem Teilfeld — also steht alles richtig. Quicksort: in-place, nicht stabil, Average O(n lg n), Worst-Case O(n²) (z. B. bei schon sortiertem Feld).',en:'<b>Done.</b> Every element was a pivot once or ended up alone in a subarray, so everything is in place. Quicksort: in-place, not stable, average O(n lg n), worst case O(n²) (e.g. an already sorted array).'},
+ logSwap:{ru:(i,j)=>`swap A[${i}]↔A[${j}]`,de:(i,j)=>`tausche A[${i}]↔A[${j}]`,en:(i,j)=>`swap A[${i}]↔A[${j}]`},
+ /* ---- Heapsort ---- */
+ h0:{ru:'Начальное состояние. Массив можно читать как <b>бинарное дерево</b>: дети узла i — это <code>l = 2i+1</code> и <code>r = 2i+2</code> (Indizes с 0).',de:'Ausgangszustand. Das Feld lässt sich als <b>Binärbaum</b> lesen: die Kinder von Knoten i sind <code>l = 2i+1</code> und <code>r = 2i+2</code> (Indizes ab 0).',en:'Initial state. The array can be read as a <b>binary tree</b>: the children of node i are <code>l = 2i+1</code> and <code>r = 2i+2</code> (indices from 0).'},
+ h1:{ru:'Шаг 1: <code>BUILD-MAX-HEAP(A)</code> — превращаем массив в Max-Heap (каждый родитель ≥ своих детей).',de:'Schritt 1: <code>BUILD-MAX-HEAP(A)</code> — das Feld wird zum Max-Heap (jeder Elternknoten ≥ seine Kinder).',en:'Step 1: <code>BUILD-MAX-HEAP(A)</code> — turn the array into a max-heap (every parent ≥ its children).'},
+ hB1:{ru:n=>`<code>h ← length(A) = ${n}</code>.`,de:n=>`<code>h ← length(A) = ${n}</code>.`,en:n=>`<code>h ← length(A) = ${n}</code>.`},
+ hB2:{ru:(i,n,f)=>`i = ${i}: <code>MAX-HEAPIFY(A, ${n}, ${i-1})</code> для узла ${i-1}. Начинаем с ⌊h/2⌋ = ${f} и идём вниз до 1: узлы ${f}..${n-1} — листья, их проверять не нужно.`,de:(i,n,f)=>`i = ${i}: <code>MAX-HEAPIFY(A, ${n}, ${i-1})</code> für Knoten ${i-1}. Wir starten bei ⌊h/2⌋ = ${f} und gehen runter bis 1: Knoten ${f}..${n-1} sind Blätter, die muss man nicht prüfen.`,en:(i,n,f)=>`i = ${i}: <code>MAX-HEAPIFY(A, ${n}, ${i-1})</code> for node ${i-1}. We start at ⌊h/2⌋ = ${f} and go down to 1: nodes ${f}..${n-1} are leaves and need no check.`},
+ hHeapify:{ru:(i,v,l,r)=>`MAX-HEAPIFY для узла i = ${i} (A[${i}] = ${v}). <code>l ← 2i+1 = ${l}</code>, <code>r ← 2i+2 = ${r}</code>.`,de:(i,v,l,r)=>`MAX-HEAPIFY für Knoten i = ${i} (A[${i}] = ${v}). <code>l ← 2i+1 = ${l}</code>, <code>r ← 2i+2 = ${r}</code>.`,en:(i,v,l,r)=>`MAX-HEAPIFY for node i = ${i} (A[${i}] = ${v}). <code>l ← 2i+1 = ${l}</code>, <code>r ← 2i+2 = ${r}</code>.`},
+ hNoKids:{ru:(l,h,i)=>` l = ${l} ≥ h = ${h} → у узла ${i} <b>нет детей</b> в Heap.`,de:(l,h,i)=>` l = ${l} ≥ h = ${h} → Knoten ${i} hat <b>keine Kinder</b> im Heap.`,en:(l,h,i)=>` l = ${l} ≥ h = ${h} → node ${i} has <b>no children</b> in the heap.`},
+ hNoRight:{ru:(r,h)=>` r = ${r} ≥ h = ${h} → правого ребёнка нет.`,de:(r,h)=>` r = ${r} ≥ h = ${h} → kein rechtes Kind.`,en:(r,h)=>` r = ${r} ≥ h = ${h} → no right child.`},
+ hQ:{ru:'Какой индекс станет max? (наибольший из узла и его детей)',de:'Welcher Index wird max? (der größte von Knoten und Kindern)',en:'Which index becomes max? (the largest of the node and its children)'},
+ hMax:{ru:(d,m,v)=>`Ищем максимум из ${d} → <b>max = ${m}</b> (A[max] = ${v}).`,de:(d,m,v)=>`Maximum von ${d} → <b>max = ${m}</b> (A[max] = ${v}).`,en:(d,m,v)=>`Maximum of ${d} → <b>max = ${m}</b> (A[max] = ${v}).`},
+ hLeaf:{ru:i=>`Детей нет → max = i = ${i}.`,de:i=>`Keine Kinder → max = i = ${i}.`,en:i=>`No children → max = i = ${i}.`},
+ hSwap:{ru:(i,m,b,a)=>`max ≠ i → меняем A[${i}] ↔ A[${m}]: <b>${b}</b> поднимается вверх, <b>${a}</b> «проседает» вниз (Versickern).`,de:(i,m,b,a)=>`max ≠ i → tausche A[${i}] ↔ A[${m}]: <b>${b}</b> steigt nach oben, <b>${a}</b> versickert nach unten.`,en:(i,m,b,a)=>`max ≠ i → swap A[${i}] ↔ A[${m}]: <b>${b}</b> moves up, <b>${a}</b> sinks down (sift down).`},
+ logHSwap:{ru:(i,m)=>`MAX-HEAPIFY: swap A[${i}]↔A[${m}]`,de:(i,m)=>`MAX-HEAPIFY: tausche A[${i}]↔A[${m}]`,en:(i,m)=>`MAX-HEAPIFY: swap A[${i}]↔A[${m}]`},
+ hRec:{ru:(h,m)=>`<code>MAX-HEAPIFY(A, ${h}, ${m})</code> — рекурсивно проверяем, не нарушена ли Heap-Eigenschaft ниже.`,de:(h,m)=>`<code>MAX-HEAPIFY(A, ${h}, ${m})</code> — rekursiv prüfen, ob die Heap-Eigenschaft weiter unten verletzt ist.`,en:(h,m)=>`<code>MAX-HEAPIFY(A, ${h}, ${m})</code> — check recursively whether the heap property is broken further down.`},
+ hOk:{ru:i=>`max = i → узел ${i} не меньше своих детей. Max-Heap-Eigenschaft здесь выполнена, MAX-HEAPIFY заканчивается.`,de:i=>`max = i → Knoten ${i} ist nicht kleiner als seine Kinder. Die Max-Heap-Eigenschaft gilt hier, MAX-HEAPIFY endet.`,en:i=>`max = i → node ${i} is not smaller than its children. The max-heap property holds here, MAX-HEAPIFY ends.`},
+ hBuilt:{ru:v=>`BUILD-MAX-HEAP готов: A — <b>Max-Heap</b>, максимум ${v} в корне A[0].`,de:v=>`BUILD-MAX-HEAP fertig: A ist ein <b>Max-Heap</b>, das Maximum ${v} steht in der Wurzel A[0].`,en:v=>`BUILD-MAX-HEAP done: A is a <b>max-heap</b>, the maximum ${v} is at the root A[0].`},
+ logBuilt:{ru:'nach BUILD-MAX-HEAP',de:'nach BUILD-MAX-HEAP',en:'after BUILD-MAX-HEAP'},
+ hRoot:{ru:(i,v)=>`i = ${i}. Корень A[0] = <b>${v}</b> — максимум оставшегося Heap.`,de:(i,v)=>`i = ${i}. Die Wurzel A[0] = <b>${v}</b> ist das Maximum des restlichen Heaps.`,en:(i,v)=>`i = ${i}. The root A[0] = <b>${v}</b> is the maximum of the remaining heap.`},
+ hRootQ:{ru:i=>`Что делает строка 3: A[0], A[${i}] ← A[${i}], A[0]?`,de:i=>`Was bewirkt Zeile 3: A[0], A[${i}] ← A[${i}], A[0]?`,en:i=>`What does line 3 do: A[0], A[${i}] ← A[${i}], A[0]?`},
+ oR1:{ru:'Максимум уходит в конец массива',de:'Das Maximum wandert ans Ende des Feldes',en:'The maximum moves to the end of the array'},
+ oR2:{ru:'Минимум уходит в начало',de:'Das Minimum wandert an den Anfang',en:'The minimum moves to the front'},
+ oR3:{ru:'Heap строится заново',de:'Der Heap wird neu aufgebaut',en:'The heap is rebuilt'},
+ hRootSwap:{ru:(i,a,v)=>`Меняем A[0] ↔ A[${i}]: <b>${a}</b> уходит в конец и больше не входит в Heap (тёмный, Heapsize = ${i}). Новый корень ${v} может нарушать Max-Heap-Eigenschaft.`,de:(i,a,v)=>`Tausche A[0] ↔ A[${i}]: <b>${a}</b> kommt ans Ende und gehört nicht mehr zum Heap (dunkel, Heapsize = ${i}). Die neue Wurzel ${v} verletzt evtl. die Max-Heap-Eigenschaft.`,en:(i,a,v)=>`Swap A[0] ↔ A[${i}]: <b>${a}</b> goes to the end and leaves the heap (dark, heap size = ${i}). The new root ${v} may break the max-heap property.`},
+ logRoot:{ru:i=>`i=${i}: swap A[0]↔A[${i}]`,de:i=>`i=${i}: tausche A[0]↔A[${i}]`,en:i=>`i=${i}: swap A[0]↔A[${i}]`},
+ hH4:{ru:i=>`<code>MAX-HEAPIFY(A, ${i}, 0)</code> — восстанавливаем Heap, «просеивая» корень вниз.`,de:i=>`<code>MAX-HEAPIFY(A, ${i}, 0)</code> — Heap reparieren, die Wurzel versickert nach unten.`,en:i=>`<code>MAX-HEAPIFY(A, ${i}, 0)</code> — repair the heap by sifting the root down.`},
+ hDone:{ru:'<b>Fertig.</b> Heapsort: O(n lg n) всегда, in-place, nicht stabil.',de:'<b>Fertig.</b> Heapsort: immer O(n lg n), in-place, nicht stabil.',en:'<b>Done.</b> Heapsort: always O(n lg n), in-place, not stable.'},
+ /* ---- Countingsort ---- */
+ c0:{ru:(k)=>`Countingsort не сравнивает элементы, а <b>считает</b> их. Все ключи от 0 до k = max(A) = <b>${k}</b>. Нужны: A (вход), C (счётчики, индексы 0..k), B (выход).`,de:k=>`Countingsort vergleicht nicht, sondern <b>zählt</b>. Alle Schlüssel liegen zwischen 0 und k = max(A) = <b>${k}</b>. Gebraucht werden A (Eingabe), C (Zähler, Indizes 0..k), B (Ausgabe).`,en:k=>`Countingsort does not compare, it <b>counts</b>. All keys lie between 0 and k = max(A) = <b>${k}</b>. It needs A (input), C (counters, indices 0..k), B (output).`},
+ cInit:{ru:k=>`<code>C[i] = 0</code> для i = 0..${k}.`,de:k=>`<code>C[i] = 0</code> für i = 0..${k}.`,en:k=>`<code>C[i] = 0</code> for i = 0..${k}.`},
+ cQ:{ru:(j,v,o)=>`j = ${j}, A[${j}] = ${v}. Сейчас C[${v}] = ${o}. Каким станет C[${v}]?`,de:(j,v,o)=>`j = ${j}, A[${j}] = ${v}. Jetzt ist C[${v}] = ${o}. Was wird C[${v}]?`,en:(j,v,o)=>`j = ${j}, A[${j}] = ${v}. Right now C[${v}] = ${o}. What does C[${v}] become?`},
+ cInc:{ru:(j,v,c)=>`j = ${j}: A[${j}] = ${v} → <code>C[${v}] = C[${v}] + 1 = ${c}</code>.`,de:(j,v,c)=>`j = ${j}: A[${j}] = ${v} → <code>C[${v}] = C[${v}] + 1 = ${c}</code>.`,en:(j,v,c)=>`j = ${j}: A[${j}] = ${v} → <code>C[${v}] = C[${v}] + 1 = ${c}</code>.`},
+ cCounted:{ru:'Теперь <b>C[i] = сколько раз встречается i</b>.',de:'Jetzt gilt <b>C[i] = Anzahl der Elemente = i</b>.',en:'Now <b>C[i] = how many elements equal i</b>.'},
+ logC1:{ru:'C nach Zählen',de:'C nach Zählen',en:'C after counting'},
+ cPQ:{ru:(i,a,b)=>`C[${i}] = C[${i}] + C[${i-1}] = ${a} + ${b} = ?`,de:(i,a,b)=>`C[${i}] = C[${i}] + C[${i-1}] = ${a} + ${b} = ?`,en:(i,a,b)=>`C[${i}] = C[${i}] + C[${i-1}] = ${a} + ${b} = ?`},
+ cPre:{ru:(i,a,b,s)=>`i = ${i}: <code>C[${i}] = C[${i}] + C[${i-1}] = ${a} + ${b} = ${s}</code> (Präfixsumme).`,de:(i,a,b,s)=>`i = ${i}: <code>C[${i}] = C[${i}] + C[${i-1}] = ${a} + ${b} = ${s}</code> (Präfixsumme).`,en:(i,a,b,s)=>`i = ${i}: <code>C[${i}] = C[${i}] + C[${i-1}] = ${a} + ${b} = ${s}</code> (prefix sum).`},
+ cPreDone:{ru:'Теперь <b>C[i] = сколько элементов ≤ i</b>. Это и есть позиция (конец блока) для ключа i в выходе.',de:'Jetzt gilt <b>C[i] = Anzahl der Elemente ≤ i</b>. Das ist die Position (Ende des Blocks) für Schlüssel i in der Ausgabe.',en:'Now <b>C[i] = how many elements are ≤ i</b>. That is the position (end of the block) for key i in the output.'},
+ logC2:{ru:'C nach Präfixsumme',de:'C nach Präfixsumme',en:'C after prefix sum'},
+ cPlQ:{ru:(j,v,c)=>`j = ${j}, A[${j}] = ${v}, C[${v}] = ${c}. На какой индекс B попадёт ${v}?`,de:(j,v,c)=>`j = ${j}, A[${j}] = ${v}, C[${v}] = ${c}. An welchen Index von B kommt ${v}?`,en:(j,v,c)=>`j = ${j}, A[${j}] = ${v}, C[${v}] = ${c}. Which index of B does ${v} go to?`},
+ cPl:{ru:(j,v,c,p)=>`j = ${j} (идём <b>справа налево</b>): <code>B[C[${v}] − 1] = B[${c} − 1] = B[${p}] ← ${v}</code>.`,de:(j,v,c,p)=>`j = ${j} (wir gehen <b>von rechts nach links</b>): <code>B[C[${v}] − 1] = B[${c} − 1] = B[${p}] ← ${v}</code>.`,en:(j,v,c,p)=>`j = ${j} (going <b>right to left</b>): <code>B[C[${v}] − 1] = B[${c} − 1] = B[${p}] ← ${v}</code>.`},
+ cDec:{ru:(v,c)=>`<code>C[${v}] = C[${v}] − 1 = ${c}</code> — следующий элемент с ключом ${v} встанет на одну позицию левее. Поэтому и идём справа налево: так Countingsort <b>stabil</b>.`,de:(v,c)=>`<code>C[${v}] = C[${v}] − 1 = ${c}</code> — das nächste Element mit Schlüssel ${v} kommt eine Stelle weiter links. Deshalb läuft man von rechts nach links: so ist Countingsort <b>stabil</b>.`,en:(v,c)=>`<code>C[${v}] = C[${v}] − 1 = ${c}</code> — the next element with key ${v} goes one position further left. That is why we go right to left: it keeps Countingsort <b>stable</b>.`},
+ cDone:{ru:B=>`<b>Fertig.</b> B = ${B}. Laufzeit Θ(n + k), stabil, nicht in-place (нужны B и C).`,de:B=>`<b>Fertig.</b> B = ${B}. Laufzeit Θ(n + k), stabil, nicht in-place (B und C nötig).`,en:B=>`<b>Done.</b> B = ${B}. Running time Θ(n + k), stable, not in-place (needs B and C).`},
+ logB:{ru:'B (Ausgabe)',de:'B (Ausgabe)',en:'B (output)'},
+ /* ---- Radixsort ---- */
+ rName:{ru:i=>['Einerstelle','Zehnerstelle','Hunderterstelle','Tausenderstelle'][i-1],de:i=>['Einerstelle','Zehnerstelle','Hunderterstelle','Tausenderstelle'][i-1],en:i=>['ones digit','tens digit','hundreds digit','thousands digit'][i-1]},
+ r0:{ru:d=>`Radixsort сортирует по <b>одной цифре за раз</b>, начиная с младшей (справа). d = ${d} Stellen; короткие числа дополняем нулями слева. Для каждой Stelle нужен <b>stabiles</b> Sortierverfahren.`,de:d=>`Radixsort sortiert <b>eine Stelle nach der anderen</b>, beginnend mit der niederwertigsten (rechts). d = ${d} Stellen; kürzere Zahlen werden links mit Nullen aufgefüllt. Für jede Stelle braucht man ein <b>stabiles</b> Sortierverfahren.`,en:d=>`Radixsort sorts <b>one digit at a time</b>, starting with the least significant (right). d = ${d} digits; shorter numbers get leading zeros. Each pass needs a <b>stable</b> sort.`},
+ rPass:{ru:(i,n)=>`i = ${i}: сортируем по <b>${n}</b> (подчёркнутая цифра).`,de:(i,n)=>`i = ${i}: sortiere nach der <b>${n}</b> (unterstrichene Ziffer).`,en:(i,n)=>`i = ${i}: sort by the <b>${n}</b> (underlined digit).`},
+ rDist:{ru:(x,i,g)=>`${x}: ${i}-я цифра справа = <b>${g}</b> → кладём в Bucket ${g} (в конец — порядок сохраняется).`,de:(x,i,g)=>`${x}: ${i}. Ziffer von rechts = <b>${g}</b> → in Bucket ${g} (hinten anhängen, Reihenfolge bleibt).`,en:(x,i,g)=>`${x}: digit ${i} from the right = <b>${g}</b> → into bucket ${g} (appended at the end, order is kept).`},
+ rQ:{ru:n=>`Какой порядок получится после сортировки по ${n}?`,de:n=>`Welche Reihenfolge ergibt sich nach dem Sortieren nach der ${n}?`,en:n=>`What order results after sorting by the ${n}?`},
+ rCollect:{ru:'Собираем Buckets 0 → 9 сверху вниз. Внутри одного Bucket порядок <b>не меняется</b> (stabil) — так сохраняется сортировка по предыдущим цифрам.',de:'Buckets 0 → 9 der Reihe nach einsammeln. Innerhalb eines Buckets bleibt die Reihenfolge <b>gleich</b> (stabil) — so bleibt die Sortierung nach den vorherigen Stellen erhalten.',en:'Collect buckets 0 → 9 in order. Inside a bucket the order <b>does not change</b> (stable), so the sorting by earlier digits is kept.'},
+ logR:{ru:n=>`nach ${n}`,de:n=>`nach ${n}`,en:n=>`after ${n}`},
+ rDone:{ru:d=>`<b>Fertig.</b> После ${d} проходов всё отсортировано. Laufzeit Θ(d·(n + k)), k = 10 цифр.`,de:d=>`<b>Fertig.</b> Nach ${d} Durchläufen ist alles sortiert. Laufzeit Θ(d·(n + k)), k = 10 Ziffern.`,en:d=>`<b>Done.</b> After ${d} passes everything is sorted. Running time Θ(d·(n + k)), k = 10 digits.`},
+ /* ---- Ideen & Fakten ---- */
+ iQuick:{ru:'Teile-und-Herrsche. <b>PARTITION</b> берёт Pivot <code>x = A[r]</code> (последний элемент Teilfeld) и раскладывает Teilfeld на три части: <span style="color:var(--le)">«≤ x»</span> | x | <span style="color:var(--gt)">«&gt; x»</span>. Указатель <b>j</b> просматривает элементы, <b>i</b> отмечает конец зоны «≤ x». Потом рекурсия для левой и правой части.',
+   de:'Teile-und-Herrsche. <b>PARTITION</b> nimmt das Pivot <code>x = A[r]</code> (letztes Element des Teilfelds) und teilt das Teilfeld in drei Teile: <span style="color:var(--le)">„≤ x“</span> | x | <span style="color:var(--gt)">„&gt; x“</span>. Der Zeiger <b>j</b> läuft über die Elemente, <b>i</b> markiert das Ende des Bereichs „≤ x“. Danach Rekursion für den linken und rechten Teil.',
+   en:'Divide and conquer. <b>PARTITION</b> takes the pivot <code>x = A[r]</code> (last element of the subarray) and splits the subarray into three parts: <span style="color:var(--le)">"≤ x"</span> | x | <span style="color:var(--gt)">"&gt; x"</span>. Pointer <b>j</b> scans the elements, <b>i</b> marks the end of the "≤ x" zone. Then recurse on the left and right parts.'},
+ iBubble:{ru:'Проходим по массиву и сравниваем <b>соседей</b> A[i] и A[i+1]. Если левый больше — меняем. Большие элементы «всплывают» вправо, как пузырьки. Повторяем, пока за проход не было ни одного обмена (<code>swapped = false</code>).',de:'Wir laufen durch das Feld und vergleichen <b>Nachbarn</b> A[i] und A[i+1]. Ist der linke größer, wird getauscht. Große Elemente steigen wie Blasen nach rechts. Wiederholen, bis ein Durchlauf ohne Tausch bleibt (<code>swapped = false</code>).',en:'Walk through the array and compare <b>neighbours</b> A[i] and A[i+1]. If the left one is larger, swap. Large elements rise to the right like bubbles. Repeat until a pass makes no swap (<code>swapped = false</code>).'},
+ iMerge:{ru:'Teile-und-Herrsche. Делим массив пополам (<code>middle = ⌊length/2⌋</code>), рекурсивно сортируем обе половины и <b>сливаем</b> их функцией MERGE: всегда берём меньший из первых элементов left[0] и right[0]. Если left[last] ≤ right[first], MERGE не нужен.',de:'Teile-und-Herrsche. Feld halbieren (<code>middle = ⌊length/2⌋</code>), beide Hälften rekursiv sortieren und mit MERGE <b>zusammenführen</b>: immer das kleinere der ersten Elemente left[0] und right[0] nehmen. Ist left[last] ≤ right[first], ist kein MERGE nötig.',en:'Divide and conquer. Halve the array (<code>middle = ⌊length/2⌋</code>), sort both halves recursively and <b>merge</b> them with MERGE: always take the smaller of the first elements left[0] and right[0]. If left[last] ≤ right[first], no MERGE is needed.'},
+ iHeap:{ru:'1) <b>BUILD-MAX-HEAP</b>: превращаем массив в Max-Heap (родитель ≥ детей; дети узла i: <code>l = 2i+1</code>, <code>r = 2i+2</code>). 2) Максимум в корне A[0] меняем с последним элементом Heap, уменьшаем Heapsize и чиним корень через <b>MAX-HEAPIFY</b>. Пример — Übungsblatt 7, Aufgabe 9.',de:'1) <b>BUILD-MAX-HEAP</b>: Feld in einen Max-Heap umbauen (Eltern ≥ Kinder; Kinder von Knoten i: <code>l = 2i+1</code>, <code>r = 2i+2</code>). 2) Das Maximum in der Wurzel A[0] mit dem letzten Heap-Element tauschen, Heapsize verringern und die Wurzel mit <b>MAX-HEAPIFY</b> reparieren. Beispiel: Übungsblatt 7, Aufgabe 9.',en:'1) <b>BUILD-MAX-HEAP</b>: turn the array into a max-heap (parent ≥ children; children of node i: <code>l = 2i+1</code>, <code>r = 2i+2</code>). 2) Swap the maximum at the root A[0] with the last heap element, shrink the heap size and repair the root with <b>MAX-HEAPIFY</b>. Example: exercise sheet 7, task 9.'},
+ iCount:{ru:'Без сравнений. 1) Считаем, сколько раз встречается каждый ключ (C[i] = Anzahl = i). 2) <b>Präfixsumme</b>: C[i] = Anzahl ≤ i. 3) Идём по A <b>справа налево</b> и кладём A[j] в B[C[A[j]] − 1], затем уменьшаем C[A[j]].',de:'Ohne Vergleiche. 1) Zählen, wie oft jeder Schlüssel vorkommt (C[i] = Anzahl = i). 2) <b>Präfixsumme</b>: C[i] = Anzahl ≤ i. 3) A <b>von rechts nach links</b> durchlaufen, A[j] nach B[C[A[j]] − 1] schreiben und C[A[j]] verringern.',en:'No comparisons. 1) Count how often each key occurs (C[i] = count of i). 2) <b>Prefix sum</b>: C[i] = count ≤ i. 3) Walk through A <b>right to left</b>, write A[j] to B[C[A[j]] − 1] and decrement C[A[j]].'},
+ iRadix:{ru:'Сортируем по цифрам, <b>начиная с младшей</b> (Einerstelle), потом Zehner-, Hunderterstelle … Каждый проход обязан быть <b>stabil</b>, иначе порядок от предыдущих проходов разрушится. Пример — Abbildung 5.12 из Skript.',de:'Nach Ziffern sortieren, <b>beginnend mit der niederwertigsten</b> (Einerstelle), dann Zehner-, Hunderterstelle … Jeder Durchlauf muss <b>stabil</b> sein, sonst geht die Ordnung der vorherigen Durchläufe verloren. Beispiel: Abbildung 5.12 im Skript.',en:'Sort digit by digit, <b>starting with the least significant</b> (ones), then tens, hundreds … Each pass must be <b>stable</b>, otherwise the order from earlier passes is lost. Example: figure 5.12 in the notes.'},
+ fInPlace:{ru:'<b>in-place</b>',de:'<b>in-place</b>',en:'<b>in-place</b>'},
+ fNotInPlace:{ru:'<b>nicht in-place</b>',de:'<b>nicht in-place</b>',en:'<b>not in-place</b>'},
+ fStable:{ru:'<b>stabil</b>',de:'<b>stabil</b>',en:'<b>stable</b>'},
+ fNotStable:{ru:'<b>nicht stabil</b>',de:'<b>nicht stabil</b>',en:'<b>not stable</b>'},
+ fAlways:{ru:x=>`<b>${x}</b> всегда`,de:x=>`immer <b>${x}</b>`,en:x=>`always <b>${x}</b>`},
+ fBest:{ru:'Best-Case <b>O(n)</b> (уже отсортирован)',de:'Best-Case <b>O(n)</b> (schon sortiert)',en:'best case <b>O(n)</b> (already sorted)'},
+ fKeys:{ru:'ключи 0..k, k ∈ O(n)',de:'Schlüssel 0..k, k ∈ O(n)',en:'keys 0..k, k ∈ O(n)'},
+ fD:{ru:'d = Anzahl Stellen',de:'d = Anzahl Stellen',en:'d = number of digits'},
+ fSkript:{ru:s=>`Skript S. ${s}`,de:s=>`Skript S. ${s}`,en:s=>`Notes p. ${s}`}
+};
+</script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+let lang='ru';
+const t=(k,...a)=>{const e=TX[k];if(!e)return k;const v=e[lang]!==undefined?e[lang]:e.ru;return typeof v==='function'?v(...a):v;};
+const fmtArr=a=>'['+a.join(', ')+']';
+function numOpts(c,lo,hi){const s=[c];for(const d of [-1,1,-2,2,3]){const v=c+d;if(v>=lo&&v<=hi&&s.length<3&&!s.includes(v))s.push(v);}s.sort((a,b)=>a-b);return {opts:s,ans:s.indexOf(c)};}
+
+/* ---------------- BUBBLESORT (Alg. 5.13) ---------------- */
+function genBubble(A0){
+  const A=A0.slice(),n=A.length,S=[];let pass=0,sortedFrom=n,swapped=false;const VP=t('vPass');
+  const mk=o=>{const marks={},ptrs={};for(let k=sortedFrom;k<n;k++)marks[k]='final';
+    for(const[k,c]of Object.entries(o.hl||{}))marks[k]=(marks[k]?marks[k]+' ':'')+c;
+    if(o.i!=null){ptrs[o.i]=['i'];ptrs[o.i+1]=['i+1'];}
+    S.push({arr:A.slice(),marks,ptrs,line:o.line,msg:o.msg,quiz:o.quiz,vars:o.vars||{},log:o.log?{label:o.log,row:A.slice()}:null});};
+  mk({line:null,msg:t('b0'),log:t('logIn')});
+  do{
+    pass++;swapped=false;
+    mk({line:['B',[1,2]],msg:t('bPass',pass),vars:{[VP]:pass,swapped:'false'}});
+    for(let i=0;i<=n-2;i++){
+      const V={[VP]:pass,i,swapped:String(swapped)};
+      mk({line:['B',[3,4]],i,hl:{[i]:'cmp',[i+1]:'cmp'},vars:V,msg:t('bCmp',i,A[i],A[i+1])});
+      const quiz={q:t('bQ',i,A[i],A[i+1]),opts:[t('oSwap'),t('oNoSwap')],ans:A[i]>A[i+1]?0:1};
+      if(A[i]>A[i+1]){const a=A[i],b=A[i+1];A[i]=b;A[i+1]=a;swapped=true;
+        mk({line:['B',[5,6]],i,quiz,hl:{[i]:'swapped',[i+1]:'swapped'},vars:{...V,swapped:'true'},msg:t('bSwap',a,b)});
+      }else mk({line:['B',4],i,quiz,hl:{[i]:'ok',[i+1]:'ok'},vars:V,msg:t('bNo',A[i],A[i+1])});
+    }
+    sortedFrom=Math.max(0,n-pass);
+    mk({line:['B',7],quiz:{q:t('bEndQ',pass),opts:[t('oMore'),t('oStop')],ans:swapped?0:1},vars:{[VP]:pass,swapped:String(swapped)},msg:swapped?t('bEndYes',pass):t('bEndNo',pass),log:t('logPass',pass)});
+  }while(swapped);
+  sortedFrom=0;mk({line:null,msg:t('bDone',pass)});
+  return S;
+}
+
+/* ---------------- MERGESORT (Alg. 5.1 / 5.2) ---------------- */
+function genMerge(A0){
+  const n=A0.length,S=[],nodes=[],stack=[],view=A0.slice();let mv=null;
+  const add=(lo,hi,d,v)=>{nodes.push({lo,hi,d,vals:v.slice(),st:'wait'});return nodes.length-1;};
+  const mk=o=>S.push({arr:view.slice(),nodes:nodes.map(x=>({...x,vals:x.vals.slice()})),mv:mv?{L:mv.L.slice(),R:mv.R.slice(),res:mv.res.slice(),from:mv.from}:null,stack:stack.slice(),line:o.line,msg:o.msg,quiz:o.quiz,vars:o.vars||{},log:o.log?{label:o.log,row:view.slice()}:null});
+  const root=add(0,n,0,A0);
+  mk({line:null,msg:t('m0'),log:t('logIn')});
+  function merge(l,r){
+    stack.push('MERGE(left, right)');
+    mv={L:l.slice(),R:r.slice(),res:[],from:null};
+    mk({line:['M',1],msg:t('mRes0')});
+    while(mv.L.length&&mv.R.length){
+      mv.from=null;
+      mk({line:['M',[2,3]],msg:t('mCmp',mv.L[0],mv.R[0])});
+      const takeL=mv.L[0]<=mv.R[0];
+      const quiz={q:t('mQ',mv.L[0],mv.R[0]),opts:[`left[0] = ${mv.L[0]}`,`right[0] = ${mv.R[0]}`],ans:takeL?0:1};
+      if(takeL){const v=mv.L.shift();mv.res.push(v);mv.from='L';mk({line:['M',[4,5]],quiz,msg:t('mTakeL',v,mv.R[0],v===mv.R[0])});}
+      else{const v=mv.R.shift();mv.res.push(v);mv.from='R';mk({line:['M',[7,8]],quiz,msg:t('mTakeR',mv.L[0],v)});}
+    }
+    const restL=mv.L.length>0,rest=restL?mv.L:mv.R;
+    mv.res.push(...rest);const restS=fmtArr(rest);mv.L=[];mv.R=[];mv.from=null;
+    mk({line:['M',restL?[9,10]:[11,12]],msg:t('mRest',restS,fmtArr(mv.res))});
+    const res=mv.res.slice();stack.pop();return res;
+  }
+  function ms(id){
+    const nd=nodes[id],len=nd.vals.length;nd.st='active';stack.push(`MERGESORT(${fmtArr(nd.vals)})`);
+    if(len<=1){mk({line:['S',[1,2]],msg:t('msBase',len),vars:{'length(A)':len}});nd.st='done';stack.pop();return nd.vals.slice();}
+    const mid=Math.floor(len/2),Lv=nd.vals.slice(0,mid),Rv=nd.vals.slice(mid);
+    const Li=add(nd.lo,nd.lo+mid,nd.d+1,Lv),Ri=add(nd.lo+mid,nd.hi,nd.d+1,Rv);
+    mk({line:['S',[3,4,5]],msg:t('msSplit',len,mid,fmtArr(Lv),fmtArr(Rv)),vars:{'length(A)':len,middle:mid}});
+    nd.st='split';
+    mk({line:['S',6],msg:t('msRecL',fmtArr(Lv)),vars:{middle:mid}});
+    const l=ms(Li);
+    nd.st='active';
+    mk({line:['S',7],msg:t('msRecR',fmtArr(l),fmtArr(Rv)),vars:{middle:mid}});
+    nd.st='split';const r=ms(Ri);nd.st='active';
+    const a=l[l.length-1],b=r[0],need=a>b;
+    const quiz={q:t('msQ',fmtArr(l),fmtArr(r),a,b),opts:[t('oMergeY'),t('oMergeN')],ans:need?0:1};
+    let res;
+    if(need){mk({line:['S',[8,9]],quiz,msg:t('msNeed',a,b)});res=merge(l,r);mv=null;}
+    else{res=l.concat(r);mk({line:['S',[8,10,11]],quiz,msg:t('msNoNeed',a,b)});}
+    nd.vals=res;nd.st='done';view.splice(nd.lo,len,...res);
+    mk({line:['S',need?9:11],msg:t('msRet',fmtArr(res),nd.lo,nd.hi-1),log:t('logSorted',nd.lo,nd.hi-1)});
+    stack.pop();return res;
+  }
+  ms(root);
+  mk({line:null,msg:t('mDone')});
+  return S;
+}
+
+/* ---------------- QUICKSORT (Alg. 5.7 / 5.8) ---------------- */
+function genQuick(A0){
+  const A=A0.slice(),n=A.length,S=[],stack=[],fin=new Set();let ctx=null;
+  const mk=o=>{
+    const marks={},ptrs={};const add=(k,c)=>{marks[k]=(marks[k]?marks[k]+' ':'')+c;};const ap=(k,tt)=>{(ptrs[k]=ptrs[k]||[]).push(tt);};
+    for(let k=0;k<n;k++){if(fin.has(k))add(k,'final');else if(ctx&&(k<ctx.p||k>ctx.r))add(k,'dim');}
+    const V={};
+    if(ctx){const{p,r}=ctx;V.p=p;V.r=r;
+      if(ctx.q!=null){for(let k=p;k<ctx.q;k++)if(!fin.has(k))add(k,'le');for(let k=ctx.q+1;k<=r;k++)if(!fin.has(k))add(k,'gt');}
+      else if(ctx.part){const i=ctx.i,j=ctx.j;
+        if(i!=null)for(let k=p;k<=i;k++)add(k,'le');
+        if(j!=null)for(let k=i+1;k<j;k++)add(k,'gt');
+        add(r,'pivot');if(j!=null&&!ctx.done)add(j,'cur');}
+      if(p>=0&&p<n)ap(p,'p');if(r>=0&&r<n)ap(r,'r');
+      if(ctx.part){if(ctx.x!=null)V.x=ctx.x;if(ctx.i!=null){V.i=ctx.i;ap(ctx.i,'i');}if(ctx.j!=null&&!ctx.done){V.j=ctx.j;ap(ctx.j,'j');}}
+      if(ctx.q!=null){V.q=ctx.q;ap(ctx.q,'q');}}
+    for(const[k,c]of Object.entries(o.hl||{}))add(k,c);
+    S.push({arr:A.slice(),marks,ptrs,stack:stack.slice(),line:o.line,msg:o.msg,quiz:o.quiz,vars:o.vars||V,log:o.log?{label:o.log,row:A.slice(),h:o.logH||[]}:null});};
+  function partition(p,r){
+    stack.push(`PARTITION(A, ${p}, ${r})`);
+    const x=A[r];ctx={p,r,part:true,x,i:null,j:null};
+    mk({line:['P',1],msg:t('qP1',r,x)});
+    ctx.i=p-1;mk({line:['P',2],msg:t('qP2',p)});
+    for(let j=p;j<=r-1;j++){
+      ctx.j=j;
+      mk({line:['P',[3,4]],msg:t('qJ',j,A[j],x)});
+      const le=A[j]<=x;
+      const quiz={q:t('qQ',j,A[j],x),opts:[t('oQY'),t('oQN')],ans:le?0:1};
+      if(le){ctx.i++;const i=ctx.i,a=A[i],b=A[j];A[i]=b;A[j]=a;
+        if(i===j)mk({line:['P',[5,6]],quiz,hl:{[i]:'swapped'},msg:t('qSame',b,x,i)});
+        else mk({line:['P',[5,6]],quiz,hl:{[i]:'swapped',[j]:'swapped'},msg:t('qSwap',b,x,i,j,a),log:t('logSwap',i,j),logH:[i,j]});
+      }else mk({line:['P',4],quiz,msg:t('qNo',A[j],x)});
+    }
+    ctx.j=r;ctx.done=true;const q=ctx.i+1;
+    const no=numOpts(q,p,r);
+    const quiz={q:t('qPivQ',ctx.i,x),opts:no.opts.map(v=>t('oIdx',v)),ans:no.ans};
+    mk({line:['P',3],msg:t('qLoopEnd',ctx.i,x)});
+    const a=A[q];A[q]=A[r];A[r]=a;ctx.q=q;
+    mk({line:['P',7],quiz,hl:{[q]:'pivot',[r]:q===r?'pivot':'swapped'},msg:t('qPivSwap',q,r,x),log:t('logPart',p,r,q),logH:[q]});
+    fin.add(q);
+    mk({line:['P',8],msg:t('qRet',q,x)});
+    stack.pop();return q;
+  }
+  function qs(p,r){
+    stack.push(`QUICKSORT(A, ${p}, ${r})`);ctx={p,r};
+    if(p<r){
+      mk({line:['Q',1],msg:t('qCall',p,r)});
+      mk({line:['Q',2],msg:t('qCallP',p,r)});
+      const q=partition(p,r);
+      ctx={p,r,q};
+      mk({line:['Q',3],msg:t('qLeft',q,p)});
+      qs(p,q-1);ctx={p,r,q};
+      mk({line:['Q',4],msg:t('qRight',q,r)});
+      qs(q+1,r);
+    }else{
+      if(p===r)fin.add(p);
+      mk({line:['Q',1],msg:t('qBase',p,r,A[p])});
+    }
+    stack.pop();
+  }
+  mk({line:null,msg:t('q0'),vars:{},log:t('logIn')});
+  qs(0,n-1);ctx=null;for(let k=0;k<n;k++)fin.add(k);
+  mk({line:null,msg:t('qDone'),vars:{}});
+  return S;
+}
+
+/* ---------------- HEAPSORT (Alg. 5.9–5.11) ---------------- */
+function genHeap(A0){
+  const A=A0.slice(),n=A.length,S=[],stack=[];let HS=n,hc={};
+  const mk=o=>{const marks={},ptrs={};const add=(k,c)=>{marks[k]=(marks[k]?marks[k]+' ':'')+c;};const ap=(k,tt)=>{(ptrs[k]=ptrs[k]||[]).push(tt);};
+    for(let k=HS;k<n;k++)add(k,'final');
+    if(hc.i!=null){add(hc.i,'cur');ap(hc.i,'i');}
+    if(hc.l!=null&&hc.l<HS){add(hc.l,'cmp');ap(hc.l,'l');}
+    if(hc.r!=null&&hc.r<HS){add(hc.r,'cmp');ap(hc.r,'r');}
+    if(hc.max!=null)add(hc.max,'max');
+    for(const[k,c]of Object.entries(o.hl||{}))add(k,c);
+    const V={h:HS};for(const k of['i','l','r','max'])if(hc[k]!=null)V[k]=hc[k];
+    S.push({arr:A.slice(),h:HS,marks,ptrs,stack:stack.slice(),line:o.line,msg:o.msg,quiz:o.quiz,vars:o.vars||V,log:o.log?{label:o.log,row:A.slice(),h:o.logH||[]}:null});};
+  function heapify(h,i){
+    stack.push(`MAX-HEAPIFY(A, ${h}, ${i})`);
+    const l=2*i+1,r=2*i+2;hc={i,l,r};
+    let note='';if(l>=h)note=t('hNoKids',l,h,i);else if(r>=h)note=t('hNoRight',r,h);
+    mk({line:['M',[1,2]],msg:t('hHeapify',i,A[i],l,r)+note});
+    let max=(l<h&&A[l]>A[i])?l:i;if(r<h&&A[r]>A[max])max=r;
+    const cand=[i];if(l<h)cand.push(l);if(r<h)cand.push(r);
+    const quiz=cand.length>1?{q:t('hQ'),opts:cand.map(k=>`${k===i?'i':k===l?'l':'r'} = ${k} (A = ${A[k]})`),ans:cand.indexOf(max)}:null;
+    hc.max=max;
+    const desc=`A[i] = ${A[i]}${l<h?`, A[l] = ${A[l]}`:''}${r<h?`, A[r] = ${A[r]}`:''}`;
+    mk({line:['M',[3,4,5,6,7,8]],quiz,msg:cand.length>1?t('hMax',desc,max,A[max]):t('hLeaf',i)});
+    if(max!==i){const a=A[i],b=A[max];A[i]=b;A[max]=a;
+      mk({line:['M',[9,10]],hl:{[i]:'swapped',[max]:'swapped'},msg:t('hSwap',i,max,b,a),log:t('logHSwap',i,max),logH:[i,max]});
+      hc={i:max};
+      mk({line:['M',11],msg:t('hRec',h,max)});
+      stack.pop();heapify(h,max);return;
+    }
+    mk({line:['M',9],msg:t('hOk',i)});
+    stack.pop();hc={};
+  }
+  mk({line:null,msg:t('h0'),vars:{},log:t('logIn')});
+  stack.push('HEAPSORT(A)');
+  mk({line:['H',1],msg:t('h1')});
+  stack.push('BUILD-MAX-HEAP(A)');HS=n;
+  mk({line:['B',1],msg:t('hB1',n)});
+  for(let i=Math.floor(n/2);i>=1;i--){hc={i:i-1};mk({line:['B',[2,3]],msg:t('hB2',i,n,Math.floor(n/2))});heapify(n,i-1);}
+  stack.pop();hc={};
+  mk({line:['H',1],msg:t('hBuilt',A[0]),log:t('logBuilt')});
+  for(let i=n-1;i>=1;i--){
+    hc={};mk({line:['H',2],msg:t('hRoot',i,A[0])});
+    const a=A[0];A[0]=A[i];A[i]=a;HS=i;
+    mk({line:['H',3],hl:{0:'swapped',[i]:'swapped'},quiz:i===n-1?{q:t('hRootQ',i),opts:[t('oR1'),t('oR2'),t('oR3')],ans:0}:null,msg:t('hRootSwap',i,a,A[0]),log:t('logRoot',i),logH:[0,i]});
+    mk({line:['H',4],msg:t('hH4',i)});
+    heapify(i,0);
+  }
+  stack.pop();HS=0;hc={};
+  mk({line:null,msg:t('hDone'),vars:{}});
+  return S;
+}
+
+/* ---------------- COUNTINGSORT (Alg. 5.14) ---------------- */
+function genCount(A0){
+  const A=A0.slice(),n=A.length,k=Math.max(...A),S=[];let C=new Array(k+1).fill(null),B=new Array(n).fill(null);
+  const mk=o=>S.push({arr:A.slice(),C:C.slice(),B:B.slice(),k,hA:o.hA,hC:o.hC,hC2:o.hC2,hB:o.hB,line:o.line,msg:o.msg,quiz:o.quiz,vars:o.vars||{},log:o.log?{label:o.log,row:(o.logRow||C).slice()}:null});
+  mk({line:null,msg:t('c0',k),vars:{k,'length(A)':n}});
+  C=new Array(k+1).fill(0);
+  mk({line:['C',[1,2]],msg:t('cInit',k),vars:{k}});
+  for(let j=0;j<n;j++){const v=A[j],old=C[v];const no=numOpts(old+1,0,n);C[v]++;
+    mk({line:['C',[3,4]],hA:j,hC:v,quiz:{q:t('cQ',j,v,old),opts:no.opts.map(String),ans:no.ans},vars:{j,'A[j]':v},msg:t('cInc',j,v,C[v])});}
+  mk({line:['C',4],msg:t('cCounted'),log:t('logC1')});
+  for(let i=1;i<=k;i++){const a=C[i],b=C[i-1],s=a+b;const no=numOpts(s,0,n);C[i]=s;
+    mk({line:['C',[5,6]],hC:i,hC2:i-1,quiz:{q:t('cPQ',i,a,b),opts:no.opts.map(String),ans:no.ans},vars:{i},msg:t('cPre',i,a,b,s)});}
+  mk({line:['C',6],msg:t('cPreDone'),log:t('logC2')});
+  for(let j=n-1;j>=0;j--){const v=A[j],pos=C[v]-1;const no=numOpts(pos,0,n-1);B[pos]=v;
+    mk({line:['C',[7,8]],hA:j,hC:v,hB:pos,quiz:{q:t('cPlQ',j,v,C[v]),opts:no.opts.map(x=>`B[${x}]`),ans:no.ans},vars:{j,'A[j]':v,'C[A[j]]':C[v]},msg:t('cPl',j,v,C[v],pos)});
+    C[v]--;
+    mk({line:['C',9],hA:j,hC:v,hB:pos,vars:{j,'C[A[j]]':C[v]},msg:t('cDec',v,C[v])});}
+  mk({line:null,msg:t('cDone',fmtArr(B)),log:t('logB'),logRow:B});
+  return S;
+}
+
+/* ---------------- RADIXSORT (Alg. 5.15) ---------------- */
+function genRadix(A0){
+  const S=[],d=Math.max(...A0.map(x=>String(x).length));let cur=A0.slice();const cols=[cur.slice()];let buckets=null,pass=0;
+  const dig=(x,i)=>Math.floor(x/Math.pow(10,i-1))%10;const pad=x=>String(x).padStart(d,'0');
+  const mk=o=>S.push({arr:cur.slice(),cols:cols.map(c=>c.slice()),d,pass,hRow:o.hRow,newB:o.newB,buckets:buckets?buckets.map(b=>b.slice()):null,line:o.line,msg:o.msg,quiz:o.quiz,vars:o.vars||{d,i:pass||'–'},log:o.log?{label:o.log,row:cur.map(pad)}:null});
+  mk({line:null,msg:t('r0',d),log:t('logIn')});
+  for(let i=1;i<=d;i++){
+    pass=i;buckets=Array.from({length:10},()=>[]);const nm=t('rName',i);
+    mk({line:['R',1],msg:t('rPass',i,nm)});
+    cur.forEach((x,idx)=>{const g=dig(x,i);buckets[g].push(x);mk({line:['R',2],hRow:idx,newB:[g,buckets[g].length-1],msg:t('rDist',pad(x),i,g)});});
+    const correct=buckets.flat(),unstable=buckets.map(b=>b.slice().reverse()).flat(),sorted=cur.slice().sort((a,b)=>a-b);
+    const cands=[correct];for(const c of[unstable,sorted,cur])if(!cands.some(o=>o.join()===c.join()))cands.push(c);
+    const opts=cands.slice(0,3),rot=i%opts.length,ord=opts.slice(rot).concat(opts.slice(0,rot));
+    const quiz={q:t('rQ',nm),opts:ord.map(o=>o.map(pad).join(', ')),ans:ord.findIndex(o=>o.join()===correct.join())};
+    cur=correct;cols.push(cur.slice());
+    mk({line:['R',2],quiz,msg:t('rCollect'),log:t('logR',nm)});
+    buckets=null;
+  }
+  mk({line:null,msg:t('rDone',d)});
+  return S;
+}
+
+/* ---------------- Algorithmen-Daten ---------------- */
+const ALG={
+  quick:{name:'Quicksort',gen:genQuick,ex:[2,8,7,1,3,5,6,4],max:12,min:-99,maxv:99,idea:'iQuick',
+    facts:()=>[t('fInPlace'),t('fNotStable'),'Average <b>O(n lg n)</b>','Worst-Case <b>O(n²)</b>',t('fSkript','94–96, Alg. 5.7/5.8')],
+    blocks:[{id:'Q',t:'QUICKSORT(A, p, r)',src:'Alg. 5.7',l:[[0,'if p < r then'],[1,'q ← PARTITION(A, p, r)'],[1,'QUICKSORT(A, p, q − 1)'],[1,'QUICKSORT(A, q + 1, r)']]},
+            {id:'P',t:'PARTITION(A, p, r)',src:'Alg. 5.8',l:[[0,'x ← A[r]','// Pivotelement'],[0,'i ← p − 1'],[0,'for j = p to r − 1 do'],[1,'if A[j] ≤ x then'],[2,'i ← i + 1'],[2,'A[i], A[j] ← A[j], A[i]'],[0,'A[i + 1], A[r] ← A[r], A[i + 1]'],[0,'return i + 1']]}]},
+  bubble:{name:'Bubblesort',gen:genBubble,ex:[5,1,4,2,8,3],max:10,min:-99,maxv:99,idea:'iBubble',
+    facts:()=>[t('fInPlace'),t('fStable'),'Worst-Case <b>O(n²)</b>',t('fBest'),t('fSkript','104–105, Alg. 5.13')],
+    blocks:[{id:'B',t:'BUBBLESORT(A)',src:'Alg. 5.13',l:[[0,'repeat'],[1,'swapped ← false'],[1,'for i = 0 to length(A) − 2 do'],[2,'if A[i] > A[i + 1] then'],[3,'A[i], A[i + 1] ← A[i + 1], A[i]'],[3,'swapped ← true'],[0,'until not swapped']]}]},
+  merge:{name:'Mergesort',gen:genMerge,ex:[1,9,0,5,6,7,8,2,4,3],max:12,min:-99,maxv:99,idea:'iMerge',
+    facts:()=>[t('fStable'),t('fNotInPlace'),t('fAlways','Θ(n lg n)'),t('fSkript','88–91, Alg. 5.1/5.2')],
+    blocks:[{id:'S',t:'MERGESORT(A)',src:'Alg. 5.1',l:[[0,'if length(A) <= 1 then'],[1,'return A'],[0,'middle ← ⌊length(A)/2⌋'],[0,'left ← A[0, …, middle − 1]'],[0,'right ← A[middle, …, length(A) − 1]'],[0,'left ← MERGESORT(left)','// Recursion'],[0,'right ← MERGESORT(right)','// Recursion'],[0,'if left[last] > right[first] then'],[1,'return MERGE(left, right)'],[0,'else'],[1,'return (left, right)','// just append']]},
+            {id:'M',t:'MERGE(left, right)',src:'Alg. 5.2',l:[[0,'result ← ()'],[0,'while length(left) > 0 and length(right) > 0 do'],[1,'if left[0] <= right[0] then'],[2,'result ← (result, left[0])'],[2,'left ← left(1, …)','// remove first'],[1,'else'],[2,'result ← (result, right[0])'],[2,'right ← right(1, …)','// remove first'],[0,'if length(left) > 0 then'],[1,'result ← (result, left)','// right empty'],[0,'else'],[1,'result ← (result, right)','// left empty'],[0,'return result']]}]},
+  heap:{name:'Heapsort',gen:genHeap,ex:[2,1,8,5,4,7,0,3,9],max:15,min:-99,maxv:99,idea:'iHeap',
+    facts:()=>[t('fInPlace'),t('fNotStable'),t('fAlways','O(n lg n)'),t('fSkript','98–103, Alg. 5.9–5.11')],
+    blocks:[{id:'H',t:'HEAPSORT(A)',src:'Alg. 5.9',l:[[0,'BUILD-MAX-HEAP(A)'],[0,'for i = length(A) − 1 down to 1 do'],[1,'A[0], A[i] ← A[i], A[0]'],[1,'MAX-HEAPIFY(A, i, 0)']]},
+            {id:'B',t:'BUILD-MAX-HEAP(A)',src:'Alg. 5.11',l:[[0,'h ← length(A)'],[0,'for i = ⌊h/2⌋ down to 1 do'],[1,'MAX-HEAPIFY(A, h, i − 1)']]},
+            {id:'M',t:'MAX-HEAPIFY(A, h, i)',src:'Alg. 5.10',l:[[0,'l ← 2i + 1'],[0,'r ← 2i + 2'],[0,'if l < h and A[l] > A[i] then'],[1,'max ← l'],[0,'else'],[1,'max ← i'],[0,'if r < h and A[r] > A[max] then'],[1,'max ← r'],[0,'if max ≠ i then'],[1,'A[i], A[max] ← A[max], A[i]'],[1,'MAX-HEAPIFY(A, h, max)']]}]},
+  count:{name:'Countingsort',gen:genCount,ex:[2,5,3,0,2,3,0,3],max:12,min:0,maxv:15,idea:'iCount',
+    facts:()=>[t('fStable'),t('fNotInPlace'),'<b>Θ(n + k)</b>',t('fKeys'),t('fSkript','108–110, Alg. 5.14')],
+    blocks:[{id:'C',t:'COUNTINGSORT(A, B, k)',src:'Alg. 5.14',l:[[0,'for i = 0 to k do'],[1,'C[i] = 0'],[0,'for j = 0 to length(A) − 1 do'],[1,'C[A[j]] = C[A[j]] + 1'],[0,'for i = 1 to k do'],[1,'C[i] = C[i] + C[i − 1]'],[0,'for j = length(A) − 1 downto 0 do'],[1,'B[C[A[j]] − 1] = A[j]'],[1,'C[A[j]] = C[A[j]] − 1']]}]},
+  radix:{name:'Radixsort',gen:genRadix,ex:[839,657,457,329,436,720,355],max:10,min:0,maxv:9999,idea:'iRadix',
+    facts:()=>[t('fStable'),'<b>Θ(d·(n + k))</b>',t('fD'),t('fSkript','110–112, Alg. 5.15')],
+    blocks:[{id:'R',t:'RADIXSORT(A, d)',src:'Alg. 5.15',l:[[0,'for i = 1 to d do'],[1,'Sortiere nach der i-ten Stelle mit einem stabilen Sortierverfahren']]}]}
+};
+const ORDER=['quick','bubble','merge','heap','count','radix'];
+
+/* ---------------- Render-Helfer ---------------- */
+function cells(arr,o){o=o||{};const marks=o.marks||{},ptrs=o.ptrs||{};let h='<div class="cells">';
+  for(let k=o.ghost?-1:0;k<arr.length;k++){
+    const p=(ptrs[k]||[]).map(x=>`<span class="ptr ptr-${x.replace(/[^a-z]/gi,'')}">${x}</span>`).join('');
+    const v=k<0?'':(arr[k]==null?'·':arr[k]);const cls=k<0?'':((marks[k]||'')+(arr[k]==null?' empty':''));
+    h+=`<div class="col${k<0?' ghost':''}"><div class="ptrs">${p}</div><div class="cell ${cls}">${v}</div><div class="idx">${k<0?'−1':k}</div></div>`;}
+  return h+'</div>';}
+const legend=items=>'<div class="legend">'+items.map(([c,k])=>`<span><i class="sw ${c}"></i>${t(k)}</span>`).join('')+'</div>';
+
+function heapTree(arr,h,marks){const n=arr.length;if(!n)return'';const L=Math.floor(Math.log2(n))+1;const W=Math.max(300,Math.pow(2,L-1)*54),H=L*66+12;
+  const pos=k=>{const lv=Math.floor(Math.log2(k+1)),ix=k-(Math.pow(2,lv)-1);return[(ix+.5)*W/Math.pow(2,lv),30+lv*66];};
+  let e='',nd='';
+  for(let k=1;k<n;k++){const[x1,y1]=pos((k-1)>>1),[x2,y2]=pos(k);e+=`<line class="edge${k>=h?' out':''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;}
+  for(let k=0;k<n;k++){const[x,y]=pos(k);nd+=`<g class="tn ${marks[k]||''}"><circle cx="${x}" cy="${y}" r="19"/><text class="tv" x="${x}" y="${y}">${arr[k]}</text><text class="ti" x="${x+24}" y="${y-16}">${k}</text></g>`;}
+  return `<div class="treewrap"><svg viewBox="0 0 ${W+20} ${H}" width="${W+20}" role="img" aria-label="Heap">${e}${nd}</svg></div>`;}
+
+const STAGE={
+  quick(s){return `${legend([['le','lgLe'],['gt','lgGt'],['pivot','lgPiv'],['cmp','lgJ'],['final','lgFin'],['swapped','lgSw']])}<div class="scroll">${cells(s.arr,{marks:s.marks,ptrs:s.ptrs,ghost:true})}</div>`;},
+  bubble(s){return `${legend([['cmp','lgCmp'],['swapped','lgSw2'],['final','lgFin2']])}<div class="scroll">${cells(s.arr,{marks:s.marks,ptrs:s.ptrs})}</div>`;},
+  heap(s){return `${legend([['cmp','lgHeapI'],['max','max'],['swapped','lgSw2'],['final','lgOut']])}<div class="scroll">${cells(s.arr,{marks:s.marks,ptrs:s.ptrs})}</div>${heapTree(s.arr,s.h,s.marks)}<div class="muted" style="text-align:center">${t('heapNote',s.h)}</div>`;},
+  merge(s){const n=s.arr.length;
+    let tr=`<div class="scroll"><div class="mtree" style="grid-template-columns:repeat(${n},minmax(2.2rem,1fr))">`;
+    for(const nd of s.nodes)tr+=`<div class="mnode st-${nd.st}" style="grid-column:${nd.lo+1}/${nd.hi+1};grid-row:${nd.d+1}">${nd.vals.map(v=>`<span>${v}</span>`).join('')}</div>`;
+    tr+='</div></div>';
+    let m='';if(s.mv){const ch=a=>a.length?a.map((v,i)=>`<span class="chip${i===0?' first':''}">${v}</span>`).join(''):`<span class="muted">${t('empty')}</span>`;
+      const res=s.mv.res.map((v,i)=>`<span class="chip${i===s.mv.res.length-1&&s.mv.from?' new':''}">${v}</span>`).join('')||'<span class="muted">()</span>';
+      m=`<div class="mpanel card" style="background:var(--surface-2)"><div class="r"><b>left</b>${ch(s.mv.L)}</div><div class="r"><b>right</b>${ch(s.mv.R)}</div><div class="r"><b>result</b>${res}</div></div>`;}
+    return `${legend([['cmp','lgCall'],['le','lgRet']])}${tr}${m}`;},
+  count(s){const mA={},mC={},mB={};if(s.hA!=null)mA[s.hA]='cmp';if(s.hC!=null)mC[s.hC]='max';if(s.hC2!=null)mC[s.hC2]='cmp';if(s.hB!=null)mB[s.hB]='swapped';
+    return `<div class="scroll"><div class="trow"><span class="rowlabel">A</span>${cells(s.arr,{marks:mA})}</div></div>
+      <div class="scroll"><div class="trow"><span class="rowlabel">C</span>${cells(s.C,{marks:mC})}</div></div>
+      <div class="scroll"><div class="trow"><span class="rowlabel">B</span>${cells(s.B,{marks:mB})}</div></div>
+      <div class="muted" style="text-align:center">${t('countNote',s.k)}</div>`;},
+  radix(s){const d=s.d;const fmt=(x,up,cp)=>{const str=String(x).padStart(d,'0');let h='';for(let p=0;p<d;p++){const fr=d-p;h+=`<span class="${fr===cp?'cd':fr<=up?'sd':'ud'}">${str[p]}</span>`;}return h;};
+    let h='<div class="scroll"><div class="radix">';
+    s.cols.forEach((col,ci)=>{const isCur=ci===s.cols.length-1;const cp=(isCur&&s.buckets)?s.pass:0;
+      if(ci>0)h+='<span class="rarrow">→</span>';
+      h+=`<div class="rcol"><div class="rh">${ci===0?t('colIn'):t('colAfter',ci)}</div>${col.map((x,ri)=>`<div class="rnum${isCur&&s.hRow===ri?' hl':''}">${fmt(x,ci,cp)}</div>`).join('')}</div>`;});
+    h+='</div></div>';
+    if(s.buckets)h+='<div class="scroll"><div class="buckets">'+s.buckets.map((b,g)=>`<div class="bucket"><div class="bh">${g}</div>${b.map((x,bi)=>`<span class="bn${s.newB&&s.newB[0]===g&&s.newB[1]===bi?' new':''}">${String(x).padStart(d,'0')}</span>`).join('')}</div>`).join('')+'</div></div>';
+    return h+`<div class="muted" style="text-align:center">${t('radixNote')}</div>`;}
+};
+
+/* ---------------- Zustand & UI ---------------- */
+const st={alg:'quick',arr:{},steps:[],idx:0,practice:false,answered:{},ok:0,total:0,timer:null,pending:null};
+let store=null;try{store=window.localStorage;}catch(e){store=null;}
+function save(){try{store&&store.setItem('sortier-trainer',JSON.stringify({alg:st.alg,practice:st.practice,arr:st.arr,lang}));}catch(e){}}
+function restore(){try{const o=JSON.parse(store&&store.getItem('sortier-trainer')||'null');if(o){if(ALG[o.alg])st.alg=o.alg;st.practice=!!o.practice;st.arr=o.arr||{};if(TX.next[o.lang])lang=o.lang;}}catch(e){}}
+
+function applyStatic(){document.documentElement.lang=lang;
+  document.querySelectorAll('[data-t]').forEach(el=>{el.textContent=t(el.dataset.t);});
+  document.querySelectorAll('[data-th]').forEach(el=>{el.innerHTML=t(el.dataset.th);});
+  $('lang').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang));
+  $('playBtn').textContent=st.timer?t('pause'):t('play');
+  const A=ALG[st.alg];$('info').innerHTML=`<p>${t(A.idea)}</p><div class="facts">${A.facts().map(f=>`<span class="fact">${f}</span>`).join('')}</div>`;}
+function setLang(l){if(l===lang)return;lang=l;stop();const keep=st.idx;applyStatic();st.steps=ALG[st.alg].gen(st.arr[st.alg]);st.idx=Math.min(keep,st.steps.length-1);st.pending=null;render();save();}
+function buildTabs(){$('tabs').innerHTML=ORDER.map(k=>`<button class="tab${k==='quick'?' focus-alg':''}" role="tab" data-alg="${k}" aria-selected="${k===st.alg}">${ALG[k].name}</button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>selectAlg(b.dataset.alg));}
+function selectAlg(a){stop();st.alg=a;$('tabs').querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.alg===a));
+  applyStatic();const arr=st.arr[a]||ALG[a].ex;$('arrInput').value=arr.join(', ');$('err').textContent='';load(arr);save();}
+function load(arr){st.arr[st.alg]=arr.slice();st.steps=ALG[st.alg].gen(arr);st.idx=0;st.answered={};st.pending=null;$('slider').max=st.steps.length-1;render();}
+function parse(){const A=ALG[st.alg];const raw=$('arrInput').value.trim();if(!raw)return err(t('eEmpty'));
+  const nums=raw.split(/[\s,;]+/).filter(Boolean).map(Number);
+  if(nums.some(x=>!Number.isInteger(x)))return err(t('eInt'));
+  if(nums.length<2)return err(t('eMin2'));
+  if(nums.length>A.max)return err(t('eMax',A.name,A.max));
+  if(nums.some(x=>x<A.min||x>A.maxv))return err(A.min===0?t('eRange0',A.name,A.maxv):t('eRange',A.min,A.maxv));
+  $('err').textContent='';stop();load(nums);save();}
+function err(m){$('err').textContent=m;}
+function random(){let n,arr;
+  if(st.alg==='radix'){n=7;arr=Array.from({length:n},()=>100+Math.floor(Math.random()*900));}
+  else if(st.alg==='count'){n=8;arr=Array.from({length:n},()=>Math.floor(Math.random()*6));}
+  else{n=st.alg==='bubble'?6:st.alg==='heap'?9:8;arr=Array.from({length:n},()=>Math.floor(Math.random()*20));}
+  $('arrInput').value=arr.join(', ');$('err').textContent='';stop();load(arr);save();}
+
+function renderCode(s){const A=ALG[st.alg];const [bid,lns]=s.line||[null,null];const on=lns==null?[]:Array.isArray(lns)?lns:[lns];
+  $('code').innerHTML=A.blocks.map(b=>`<div class="block${b.id===bid?' active':''}"><div class="bt"><span>${b.t}</span><small>${b.src}</small></div>`+
+    b.l.map((ln,i)=>`<div class="ln${b.id===bid&&on.includes(i+1)?' on':''}"><span class="no">${i+1}:</span>${'    '.repeat(ln[0])}${ln[1].replace(/</g,'&lt;')}${ln[2]?`  <span class="cm">${ln[2]}</span>`:''}</div>`).join('')+'</div>').join('');}
+function render(){const s=st.steps[st.idx];
+  $('stage').innerHTML=STAGE[st.alg](s);
+  renderCode(s);
+  $('msg').innerHTML=s.msg||'';
+  const vs=Object.entries(s.vars||{});$('vars').innerHTML=vs.length?vs.map(([k,v])=>`<span class="var">${k} = <b>${v}</b></span>`).join(''):'<span class="muted">—</span>';
+  const sc=$('stackCard');if(s.stack){sc.hidden=false;$('stack').innerHTML=s.stack.length?s.stack.map((f,i)=>`<div style="margin-left:${Math.min(i,6)*10}px">${f}</div>`).join(''):`<div class="none">${t('stackEmpty')}</div>`;}else sc.hidden=true;
+  const rows=[];for(let k=0;k<=st.idx;k++){const L=st.steps[k].log;if(L)rows.push(L);}
+  $('log').innerHTML=rows.length?rows.map(L=>`<div class="logrow"><span class="lbl">${L.label}</span><span>${L.row.map((v,i)=>`<span class="v${(L.h||[]).includes(i)?' h':''}">${v==null?'·':v}</span>`).join(' ')}</span></div>`).join(''):`<span class="muted">${t('logEmpty')}</span>`;
+  const lg=$('log');lg.scrollTop=lg.scrollHeight;
+  $('slider').value=st.idx;$('stepno').textContent=t('stepNo',st.idx,st.steps.length-1);
+  $('prevBtn').disabled=$('firstBtn').disabled=st.idx===0;$('nextBtn').disabled=$('lastBtn').disabled=st.idx>=st.steps.length-1;
+  renderQuiz();renderScore();}
+function renderScore(){$('practiceWrap').classList.toggle('on',st.practice);$('practice').checked=st.practice;$('score').textContent=st.practice?t('score',st.ok,st.total):'';}
+function renderQuiz(){const box=$('quizBox');const tg=st.pending;
+  if(tg==null){box.hidden=true;box.innerHTML='';return;}
+  const q=st.steps[tg].quiz,a=st.answered[tg];box.hidden=false;
+  let h=`<div class="quiz"><div class="qh">${t('quizHead')}</div><div class="qq">${q.q}</div><div class="opts">`+
+    q.opts.map((o,i)=>{let c='';if(a){if(i===q.ans)c=' right';else if(i===a.choice)c=' wrong';}return `<button class="opt${c}" data-i="${i}"${a?' disabled':''}>${o}</button>`;}).join('')+'</div>';
+  if(a)h+=`<div class="fb ${a.ok?'ok':'bad'}">${a.ok?t('right'):t('wrong',q.opts[q.ans])}</div><div><button class="btn primary" id="revealBtn">${t('reveal')}</button></div>`;
+  box.innerHTML=h+'</div>';
+  box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(tg,+b.dataset.i));
+  const rb=$('revealBtn');if(rb){rb.onclick=()=>{st.pending=null;st.idx=tg;render();$('nextBtn').focus();};rb.focus();}
+  else{const f=box.querySelector('.opt');f&&f.focus();}}
+function answer(tg,i){if(st.answered[tg])return;const ok=i===st.steps[tg].quiz.ans;st.answered[tg]={choice:i,ok};st.total++;if(ok)st.ok++;renderQuiz();renderScore();}
+function next(){if(st.pending!=null){if(st.answered[st.pending]){const tg=st.pending;st.pending=null;st.idx=tg;render();}return false;}
+  if(st.idx>=st.steps.length-1)return false;const tg=st.idx+1;
+  if(st.practice&&st.steps[tg].quiz&&!st.answered[tg]){stop();st.pending=tg;renderQuiz();return false;}
+  st.idx=tg;render();return true;}
+function prev(){st.pending=null;if(st.idx>0){st.idx--;render();}}
+function play(){if(st.timer){stop();return;}if(st.idx>=st.steps.length-1){st.idx=0;render();}$('playBtn').textContent=t('pause');st.timer=setInterval(()=>{if(!next())stop();},1100);}
+function stop(){if(st.timer){clearInterval(st.timer);st.timer=null;}$('playBtn').textContent=t('play');}
+
+$('nextBtn').onclick=next;$('prevBtn').onclick=()=>{stop();prev();};
+$('firstBtn').onclick=()=>{stop();st.pending=null;st.idx=0;render();};
+$('lastBtn').onclick=()=>{stop();st.pending=null;st.idx=st.steps.length-1;render();};
+$('playBtn').onclick=play;
+$('slider').oninput=e=>{stop();st.pending=null;st.idx=+e.target.value;render();};
+$('applyBtn').onclick=parse;$('arrInput').onkeydown=e=>{if(e.key==='Enter')parse();};
+$('exBtn').onclick=()=>{const a=ALG[st.alg].ex;$('arrInput').value=a.join(', ');$('err').textContent='';stop();load(a);save();};
+$('rndBtn').onclick=random;
+$('practice').onchange=e=>{st.practice=e.target.checked;st.pending=null;renderQuiz();renderScore();save();};
+$('lang').querySelectorAll('button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type!=='range'&&e.target.type!=='checkbox')return;
+  if(e.key==='ArrowRight'){e.preventDefault();next();}else if(e.key==='ArrowLeft'){e.preventDefault();stop();prev();}else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();play();}});
+
+restore();buildTabs();selectAlg(st.alg);
+})();
+</script>
+
+</html>
