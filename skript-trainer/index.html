@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AlgDat Skript-Trainer</title>
+<meta name="description" content="Das ganze AlgDat-Skript (Kapitel 1–14) als interaktiver Trainer: Pseudocode Schritt für Schritt, Übungsmodus und Klausurfragen. RU / DE / EN.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <button class="btn navtoggle" id="navToggle" aria-expanded="false" aria-controls="nav">☰</button>
+    <a class="brand" href="#start"><b>AlgDat</b> Skript-Trainer</a>
+    <div class="topright">
+      <a class="btn klausur" href="#klausur" id="klausurLink"></a>
+      <span class="progress" id="progress"></span>
+      <div class="lang" id="lang" role="group" aria-label="Sprache / Язык / Language">
+        <button data-l="ru">RU</button><button data-l="de">DE</button><button data-l="en">EN</button>
+      </div>
+    </div>
+  </header>
+  <div class="body">
+    <nav class="nav" id="nav" aria-label="Kapitel"></nav>
+    <main class="main" id="main" tabindex="-1"></main>
+  </div>
+</div>
+<script src="js/core.js"></script>
+<script src="js/k01-04.js"></script>
+<script src="js/k05.js"></script>
+<script src="js/k06.js"></script>
+<script src="js/k07-graphen.js"></script>
+<script src="js/k07-baeume.js"></script>
+<script src="js/k08-14.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
