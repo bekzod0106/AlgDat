@@ -10,6 +10,16 @@
 - Sprachen: Русский / Deutsch / English, Fortschritt wird im Browser gespeichert
 - Statische Seite ohne Build: `index.html`, `app.css`, `js/` (eine Datei pro Kapitelgruppe)
 
+## Quickselect-Trainer
+
+**Online öffnen:** https://bekzod0106.github.io/AlgDat/quickselect-trainer/
+
+[`quickselect-trainer/index.html`](quickselect-trainer/index.html) — Schritt-für-Schritt-Trainer für Quickselect mit dem Pseudocode aus Aufgabe 8 (Lomuto-Partition, pivot = a[right], k = absoluter Index ab 0).
+
+- i, j, Pivot und Tausche hervorgehoben, aktive Pseudocode-Zeile, Zähler für partition-Aufrufe, Vergleiche und Tausche
+- Klausur-Tabelle (left, right, Pivotwert, pos_pivot, Array nach partition), Worst-Case- und Best-Case-Beispiele, Übungsmodus
+- Sprachen: Русский / Deutsch / English
+
 ## Sortier-Trainer
 
 **Online öffnen:** https://bekzod0106.github.io/AlgDat/sortier-trainer/

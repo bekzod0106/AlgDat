@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quickselect Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool, calm and exact
+   IDEA a Klausur worksheet row of array boxes with pencil pointers i, j and the pivot
+   PICTURE the array drawn large: index row, boxes, i/j/pivot chips, the active Teilarray bracket
+   COLOUR aluminium ground, black ink, orange pivot, teal for the "≤ pivot" zone
+   TYPE Geist + Geist Mono
+   LAYOUT title + controls row, array stage full width, then code | explanation, then Klausur table */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#ffffff,#1e2023);--ink:light-dark(#101214,#ececec);--mute:light-dark(#5d6269,#9aa0a7);--line:light-dark(#c9ccd1,#363a40);--piv:#ff4f00;--pivs:light-dark(#ffe3d6,#4a2210);--le:light-dark(#0a7f78,#38c7bd);--les:light-dark(#d4f0ed,#123c39);--gts:light-dark(#fff3dd,#3a2f18);--fix:light-dark(#101214,#ececec);--fixi:light-dark(#fff,#101214)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:700}
+h2{font-size:19px;margin:0 0 10px;letter-spacing:-.01em}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.lede{margin:0;color:var(--mute);max-width:62ch}
+.lang{display:flex;gap:4px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--piv);outline-offset:2px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.go{background:var(--piv);border-color:var(--piv);color:#fff;font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+.form{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:18px}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}
+input{font:16px "Geist Mono",monospace;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+#arr{width:min(320px,80vw)}#k{width:80px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.presets button{font-size:14px}
+.err{color:var(--piv);font-size:14px;min-height:1.4em;margin-top:6px}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px clamp(12px,3vw,32px) 18px;margin-top:8px}
+.callhd{display:flex;flex-wrap:wrap;gap:6px 18px;font:15px "Geist Mono",monospace;color:var(--mute);margin-bottom:14px}
+.callhd b{color:var(--ink)}
+.grid{display:grid;gap:clamp(3px,.8vw,8px);margin:0 auto}
+.idx{text-align:center;font:13px "Geist Mono",monospace;color:var(--mute);position:relative;height:22px}
+.idx.k{color:var(--ink);font-weight:600}
+.idx.k::after{content:"k";position:absolute;right:2px;top:-2px;font-size:11px;background:var(--ink);color:var(--bg);border-radius:4px;padding:0 4px}
+.br{height:12px;border:2px solid var(--ink);border-bottom:0;border-radius:6px 6px 0 0;margin-bottom:4px;position:relative}
+.br span{position:absolute;top:-22px;font:12px "Geist Mono",monospace;color:var(--mute);white-space:nowrap}
+.br .l{left:-2px}.br .r{right:-2px}
+.cell{aspect-ratio:1/1.05;display:grid;place-items:center;border-radius:10px;border:2px solid var(--line);font:600 clamp(16px,3.4vw,30px) "Geist Mono",monospace;background:var(--panel);transition:transform .25s,background .25s}
+.cell.out{opacity:.28}
+.cell.le{background:var(--les);border-color:var(--le)}
+.cell.gt{background:var(--gts)}
+.cell.cur{border-color:var(--ink);border-width:3px}
+.cell.piv{background:var(--pivs);border-color:var(--piv)}
+.cell.fix{background:var(--fix);color:var(--fixi);border-color:var(--fix)}
+.cell.ans{background:var(--piv);color:#fff;border-color:var(--piv);transform:scale(1.08)}
+.cell.sw{animation:sw .45s}
+@keyframes sw{40%{transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){.cell{transition:none}.cell.sw{animation:none}}
+.ptr{display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:6px;min-height:58px}
+.chip{font:600 13px "Geist Mono",monospace;border-radius:5px;padding:1px 7px;white-space:nowrap}
+.chip.i{background:var(--le);color:#fff}
+.chip.j{background:var(--ink);color:var(--bg)}
+.chip.p{background:var(--piv);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid var(--line)}
+.nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+.nav .pos{font:14px "Geist Mono",monospace;color:var(--mute);margin-left:auto}
+.bar{height:4px;background:var(--line);border-radius:2px;margin-top:10px;overflow:hidden}
+.bar div{height:100%;background:var(--piv);transition:width .2s}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;margin-top:16px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px clamp(14px,2vw,22px)}
+pre{margin:0 0 14px;font:14px/1.6 "Geist Mono",monospace;overflow-x:auto}
+pre div{padding:0 8px;border-radius:5px;white-space:pre}
+pre div.hl{background:var(--pivs);box-shadow:inset 3px 0 var(--piv)}
+pre .n{color:var(--mute);display:inline-block;width:1.6em}
+.msg{font-size:17px;line-height:1.55;min-height:5.5em}
+.msg b{font-family:"Geist Mono",monospace}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.stat{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat b{display:block;font:700 26px "Geist Mono",monospace;line-height:1.2}
+.stat span{font-size:13px;color:var(--mute)}
+.quiz{margin-top:10px;padding:12px;border-radius:10px;background:var(--gts)}
+.quiz p{margin:0 0 8px;font-weight:600}
+.quiz .opts{display:flex;flex-wrap:wrap;gap:8px}
+.quiz .fb{margin-top:8px;font-size:15px}
+.tog{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink);flex-direction:row;cursor:pointer}
+.tog input{width:20px;height:20px;min-height:0;accent-color:var(--piv)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font:14px "Geist Mono",monospace}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:right;white-space:nowrap}
+th{font:600 13px Geist,sans-serif;color:var(--mute);text-align:right}
+td.a,th.a{text-align:left}
+.sum{margin-top:12px;padding:12px 14px;border-radius:10px;border:2px solid var(--piv);display:none}
+.sum.show{display:block}
+.idea{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.idea li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px}
+.idea b{display:block;font-size:16px;margin-bottom:2px}
+@media(max-width:760px){.idea{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){th,td{padding:6px 4px}table{font-size:13px}.stat b{font-size:22px}}
+.small{font-size:13px;color:var(--mute);margin-top:10px}
+</style>
+</head>
+<body>
+<div class="band">
+  <div class="top">
+    <div>
+      <h1>Quickselect</h1>
+      <p class="lede" id="lede"></p>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button id="l-ru" data-l="ru">RU</button><button id="l-de" data-l="de">DE</button><button id="l-en" data-l="en">EN</button>
+    </div>
+  </div>
+
+  <form class="form" id="f">
+    <label><span id="t-arr"></span><input id="arr" inputmode="numeric" autocomplete="off"></label>
+    <label>k<input id="k" type="number" min="0" inputmode="numeric"></label>
+    <button class="go" id="start" type="submit"></button>
+    <label class="tog"><input type="checkbox" id="quizOn"><span id="t-quiz"></span></label>
+  </form>
+  <div class="presets" id="presets"></div>
+  <div class="err" id="err" role="alert"></div>
+
+  <section class="stage" aria-live="polite">
+    <div class="callhd" id="callhd"></div>
+    <div id="pic"></div>
+    <div class="legend" id="legend"></div>
+    <div class="nav">
+      <button id="first" aria-label="first">⏮</button>
+      <button id="prev" aria-label="prev">◀</button>
+      <button id="next" class="go"></button>
+      <button id="play"></button>
+      <button id="last" aria-label="last">⏭</button>
+      <span class="pos" id="pos"></span>
+    </div>
+    <div class="bar"><div id="prog"></div></div>
+  </section>
+
+  <div class="cols">
+    <div class="card">
+      <h2 id="t-code"></h2>
+      <pre id="code"></pre>
+    </div>
+    <div class="card">
+      <h2 id="t-now"></h2>
+      <div class="msg" id="msg"></div>
+      <div id="quiz"></div>
+      <div class="stats">
+        <div class="stat"><b id="c-part">0</b><span id="t-part"></span></div>
+        <div class="stat"><b id="c-cmp">0</b><span id="t-cmp"></span></div>
+        <div class="stat"><b id="c-swap">0</b><span id="t-swap"></span></div>
+      </div>
+      <div class="sum" id="sum"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2 id="t-tab"></h2>
+    <div class="scroll"><table id="tab"></table></div>
+    <p class="small" id="t-tabnote"></p>
+  </div>
+
+  <div style="margin-top:16px">
+    <h2 id="t-idea"></h2>
+    <ul class="idea" id="idea"></ul>
+  </div>
+</div>
+
+<script>
+{
+const T={
+ru:{lede:"Пошаговый тренажёр к Aufgabe 8 (nicht_abmelden.pdf): partition как в Skript 5.2, pivot = a[right], k = абсолютный индекс (с 0) в отсортированном массиве.",
+arr:"Массив a (через запятую)",start:"Запустить",quiz:"Режим «Проверь меня»",next:"Дальше ▶",play:"Авто ▶▶",pause:"Пауза ❚❚",
+code:"Pseudocode (Aufgabe 8, без изменений)",now:"Что происходит",part:"Aufrufe partition",cmp:"Vergleiche a[j] ≤ pivot",swap:"Tausche (настоящие)",
+tab:"Klausur-Tabelle (как в Aufgabe 8f)",tabnote:"Строка появляется, когда partition закончен. Array = весь массив после Partitionierung.",
+th:["Aufruf","left","right","Pivotwert","pos_pivot","Array nach partition","weiter mit"],
+step:"Шаг",call:"Aufruf",idea:"Идея за 1 минуту",
+legend:["≤ pivot (зона i)","> pivot","j сейчас","Pivot","уже на своём месте","вне Teilarray"],
+ideas:[["Задача","Найти k-й самый маленький элемент (k с 0), не сортируя весь массив. k=0 → минимум, k=n−1 → максимум."],["Как","partition ставит pivot ровно на его место pos_pivot: слева всё ≤, справа всё >. Как в очереди: «я стою 3-м по росту»."],["Почему быстро","Дальше идём только в одну сторону. Quicksort — в обе. Average Θ(n), Worst Case Θ(n²) (отсортированный массив, k=0)."]],
+p:{ex:"Aufgabe 8c: [4,1,3,2,5], k=1",f:"Aufgabe 8f: k=3",wc:"Worst Case: sorted, k=0",bc:"Best Case: 1 Aufruf",max:"Максимум (k=n−1)"},
+err:"Введите от 1 до 16 целых чисел и 0 ≤ k < n.",
+m:{
+call:(s)=>`<b>${s.call}. Aufruf: quickselect(a, ${s.l}, ${s.r}, ${s.k})</b>. Ищем только в Teilarray <b>a[${s.l}..${s.r}]</b>. Сначала вызываем partition.`,
+pivot:(s)=>`<b>pivot = a[right] = a[${s.r}] = ${s.p}</b>. Pivot — всегда последний элемент Teilarray.`,
+iinit:(s)=>`<b>i = left − 1 = ${s.i}</b>. i — конец зоны «≤ pivot». Пока эта зона пустая.`,
+yes:(s)=>`j = ${s.j}: <b>a[${s.j}] = ${s.v} ≤ ${s.p}</b>? Да → i = ${s.i}, меняем a[${s.i}] ↔ a[${s.j}]. Число ${s.v} попадает в зону «≤ pivot».`,
+yesSame:(s)=>`j = ${s.j}: <b>a[${s.j}] = ${s.v} ≤ ${s.p}</b>? Да → i = ${s.i}. Но i = j, значит обмен с самим собой: ничего не меняется.`,
+no:(s)=>`j = ${s.j}: <b>a[${s.j}] = ${s.v} ≤ ${s.p}</b>? Нет → ничего не делаем, j идёт дальше.`,
+place:(s)=>`Цикл закончен. Ставим pivot на место <b>i+1 = ${s.q}</b>: a[${s.q}] ↔ a[${s.r}]. Теперь слева всё ≤ ${s.p}, справа всё > ${s.p}. partition возвращает <b>pos_pivot = ${s.q}</b>.`,
+found:(s)=>`<b>k = ${s.k} = pos_pivot</b> → готово! Ответ: <b>a[${s.k}] = ${s.v}</b>. Это ${s.k+1}-е самое маленькое число (k считается с 0).`,
+left:(s)=>`<b>k = ${s.k} < pos_pivot = ${s.q}</b> → ответ слева. Дальше: <b>quickselect(a, ${s.l}, ${s.nr}, ${s.k})</b>. Правую часть больше не смотрим.`,
+right:(s)=>`<b>k = ${s.k} > pos_pivot = ${s.q}</b> → ответ справа. Дальше: <b>quickselect(a, ${s.nl}, ${s.r}, ${s.k})</b>. Левую часть больше не смотрим.`},
+q:"Куда дальше? (сравни k и pos_pivot)",qo:["← links","gefunden ✓","rechts →"],ok:"Верно!",bad:"Не совсем. Посмотри: k = {k}, pos_pivot = {q}.",
+sum:(r)=>`<b>Ergebnis: ${r.v}</b> (k = ${r.k}). Проверка: sorted = [${r.sorted.join(", ")}] → индекс ${r.k} = ${r.v} ✓<br>partition: ${r.part}× · Vergleiche: ${r.cmp}.`+(r.wc?`<br><b>Worst Case:</b> каждый раз Teilarray меньше только на 1 → n = ${r.n} Aufrufe partition, Vergleiche (n−1)+…+1+0 = n(n−1)/2 = ${r.n*(r.n-1)/2} → <b>Θ(n²)</b>.`:"")+(r.part===1?`<br><b>Best Case:</b> pivot сразу попал на k → 1 Aufruf, n−1 = ${r.n-1} Vergleiche → <b>Θ(n)</b>.`:""),
+nextL:"links",nextR:"rechts",nextF:"gefunden"},
+de:{lede:"Schritt-für-Schritt-Trainer zu Aufgabe 8 (nicht_abmelden.pdf): partition wie im Skript 5.2, pivot = a[right], k = absoluter Index (ab 0) im sortierten Array.",
+arr:"Array a (durch Komma getrennt)",start:"Starten",quiz:"Übungsmodus",next:"Weiter ▶",play:"Auto ▶▶",pause:"Pause ❚❚",
+code:"Pseudocode (Aufgabe 8, unverändert)",now:"Was passiert gerade",part:"Aufrufe partition",cmp:"Vergleiche a[j] ≤ pivot",swap:"Tausche (echte)",
+tab:"Klausur-Tabelle (wie in Aufgabe 8f)",tabnote:"Eine Zeile erscheint, sobald partition fertig ist. Array = ganzes Array nach der Partitionierung.",
+th:["Aufruf","left","right","Pivotwert","pos_pivot","Array nach partition","weiter mit"],
+step:"Schritt",call:"Aufruf",idea:"Die Idee in 1 Minute",
+legend:["≤ pivot (Bereich bis i)","> pivot","aktuelles j","Pivot","schon am Endplatz","außerhalb Teilarray"],
+ideas:[["Problem","Finde das k-kleinste Element (k ab 0), ohne alles zu sortieren. k=0 → Minimum, k=n−1 → Maximum."],["Wie","partition setzt den Pivot genau auf seinen Endplatz pos_pivot: links alles ≤, rechts alles >."],["Warum schnell","Weiter geht es nur auf einer Seite, Quicksort braucht beide. Average Θ(n), Worst Case Θ(n²) (sortiertes Array, k=0)."]],
+p:{ex:"Aufgabe 8c: [4,1,3,2,5], k=1",f:"Aufgabe 8f: k=3",wc:"Worst Case: sortiert, k=0",bc:"Best Case: 1 Aufruf",max:"Maximum (k=n−1)"},
+err:"Bitte 1 bis 16 ganze Zahlen und 0 ≤ k < n eingeben.",
+m:{
+call:(s)=>`<b>${s.call}. Aufruf: quickselect(a, ${s.l}, ${s.r}, ${s.k})</b>. Gesucht wird nur im Teilarray <b>a[${s.l}..${s.r}]</b>. Zuerst partition.`,
+pivot:(s)=>`<b>pivot = a[right] = a[${s.r}] = ${s.p}</b>. Der Pivot ist immer das letzte Element des Teilarrays.`,
+iinit:(s)=>`<b>i = left − 1 = ${s.i}</b>. i markiert das Ende des Bereichs „≤ pivot“. Noch ist er leer.`,
+yes:(s)=>`j = ${s.j}: <b>a[${s.j}] = ${s.v} ≤ ${s.p}</b>? Ja → i = ${s.i}, tausche a[${s.i}] ↔ a[${s.j}]. ${s.v} kommt in den Bereich „≤ pivot“.`,
+yesSame:(s)=>`j = ${s.j}: <b>a[${s.j}] = ${s.v} ≤ ${s.p}</b>? Ja → i = ${s.i}. Da i = j, Tausch mit sich selbst: nichts ändert sich.`,
+no:(s)=>`j = ${s.j}: <b>a[${s.j}] = ${s.v} ≤ ${s.p}</b>? Nein → nichts tun, j läuft weiter.`,
+place:(s)=>`Schleife fertig. Pivot auf Platz <b>i+1 = ${s.q}</b>: a[${s.q}] ↔ a[${s.r}]. Links alles ≤ ${s.p}, rechts alles > ${s.p}. partition gibt <b>pos_pivot = ${s.q}</b> zurück.`,
+found:(s)=>`<b>k = ${s.k} = pos_pivot</b> → fertig! Ergebnis: <b>a[${s.k}] = ${s.v}</b>, das ${s.k+1}.-kleinste Element (k zählt ab 0).`,
+left:(s)=>`<b>k = ${s.k} < pos_pivot = ${s.q}</b> → links weiter: <b>quickselect(a, ${s.l}, ${s.nr}, ${s.k})</b>. Die rechte Seite wird nie mehr angeschaut.`,
+right:(s)=>`<b>k = ${s.k} > pos_pivot = ${s.q}</b> → rechts weiter: <b>quickselect(a, ${s.nl}, ${s.r}, ${s.k})</b>. Die linke Seite wird nie mehr angeschaut.`},
+q:"Wie geht es weiter? (k mit pos_pivot vergleichen)",qo:["← links","gefunden ✓","rechts →"],ok:"Richtig!",bad:"Nicht ganz. Schau: k = {k}, pos_pivot = {q}.",
+sum:(r)=>`<b>Ergebnis: ${r.v}</b> (k = ${r.k}). Probe: sortiert = [${r.sorted.join(", ")}] → Index ${r.k} = ${r.v} ✓<br>partition: ${r.part}× · Vergleiche: ${r.cmp}.`+(r.wc?`<br><b>Worst Case:</b> Teilarray schrumpft jedes Mal nur um 1 → n = ${r.n} Aufrufe von partition, Vergleiche (n−1)+…+1+0 = n(n−1)/2 = ${r.n*(r.n-1)/2} → <b>Θ(n²)</b>.`:"")+(r.part===1?`<br><b>Best Case:</b> Pivot landet sofort auf k → 1 Aufruf, n−1 = ${r.n-1} Vergleiche → <b>Θ(n)</b>.`:""),
+nextL:"links",nextR:"rechts",nextF:"gefunden"},
+en:{lede:"Step-by-step trainer for Aufgabe 8 (nicht_abmelden.pdf): partition as in Skript 5.2, pivot = a[right], k = absolute index (from 0) in the sorted array.",
+arr:"Array a (comma separated)",start:"Start",quiz:"Quiz mode",next:"Next ▶",play:"Auto ▶▶",pause:"Pause ❚❚",
+code:"Pseudocode (Aufgabe 8, unchanged)",now:"What is happening",part:"partition calls",cmp:"Comparisons a[j] ≤ pivot",swap:"Swaps (real)",
+tab:"Exam table (as in Aufgabe 8f)",tabnote:"A row appears once partition is finished. Array = whole array after partitioning.",
+th:["Call","left","right","Pivot","pos_pivot","Array after partition","next"],
+step:"Step",call:"Call",idea:"The idea in 1 minute",
+legend:["≤ pivot (zone up to i)","> pivot","current j","Pivot","already in final place","outside subarray"],
+ideas:[["Problem","Find the k-th smallest element (k from 0) without sorting everything. k=0 → minimum, k=n−1 → maximum."],["How","partition puts the pivot exactly in its final place pos_pivot: everything ≤ on the left, > on the right."],["Why fast","Continue on one side only; Quicksort needs both. Average Θ(n), worst case Θ(n²) (sorted array, k=0)."]],
+p:{ex:"Aufgabe 8c: [4,1,3,2,5], k=1",f:"Aufgabe 8f: k=3",wc:"Worst case: sorted, k=0",bc:"Best case: 1 call",max:"Maximum (k=n−1)"},
+err:"Enter 1 to 16 integers and 0 ≤ k < n.",
+m:{
+call:(s)=>`<b>Call ${s.call}: quickselect(a, ${s.l}, ${s.r}, ${s.k})</b>. We only search in subarray <b>a[${s.l}..${s.r}]</b>. First, partition.`,
+pivot:(s)=>`<b>pivot = a[right] = a[${s.r}] = ${s.p}</b>. The pivot is always the last element of the subarray.`,
+iinit:(s)=>`<b>i = left − 1 = ${s.i}</b>. i marks the end of the “≤ pivot” zone. It is empty so far.`,
+yes:(s)=>`j = ${s.j}: <b>a[${s.j}] = ${s.v} ≤ ${s.p}</b>? Yes → i = ${s.i}, swap a[${s.i}] ↔ a[${s.j}]. ${s.v} joins the “≤ pivot” zone.`,
+yesSame:(s)=>`j = ${s.j}: <b>a[${s.j}] = ${s.v} ≤ ${s.p}</b>? Yes → i = ${s.i}. Since i = j, it swaps with itself: nothing changes.`,
+no:(s)=>`j = ${s.j}: <b>a[${s.j}] = ${s.v} ≤ ${s.p}</b>? No → do nothing, j moves on.`,
+place:(s)=>`Loop done. Put the pivot at <b>i+1 = ${s.q}</b>: a[${s.q}] ↔ a[${s.r}]. Left is all ≤ ${s.p}, right is all > ${s.p}. partition returns <b>pos_pivot = ${s.q}</b>.`,
+found:(s)=>`<b>k = ${s.k} = pos_pivot</b> → done! Result: <b>a[${s.k}] = ${s.v}</b>, the ${s.k+1}. smallest element (k counts from 0).`,
+left:(s)=>`<b>k = ${s.k} < pos_pivot = ${s.q}</b> → go left: <b>quickselect(a, ${s.l}, ${s.nr}, ${s.k})</b>. The right side is never looked at again.`,
+right:(s)=>`<b>k = ${s.k} > pos_pivot = ${s.q}</b> → go right: <b>quickselect(a, ${s.nl}, ${s.r}, ${s.k})</b>. The left side is never looked at again.`},
+q:"Where next? (compare k with pos_pivot)",qo:["← left","found ✓","right →"],ok:"Correct!",bad:"Not quite. Look: k = {k}, pos_pivot = {q}.",
+sum:(r)=>`<b>Result: ${r.v}</b> (k = ${r.k}). Check: sorted = [${r.sorted.join(", ")}] → index ${r.k} = ${r.v} ✓<br>partition: ${r.part}× · comparisons: ${r.cmp}.`+(r.wc?`<br><b>Worst case:</b> the subarray shrinks by only 1 each time → n = ${r.n} partition calls, comparisons (n−1)+…+1+0 = n(n−1)/2 = ${r.n*(r.n-1)/2} → <b>Θ(n²)</b>.`:"")+(r.part===1?`<br><b>Best case:</b> the pivot lands on k at once → 1 call, n−1 = ${r.n-1} comparisons → <b>Θ(n)</b>.`:""),
+nextL:"left",nextR:"right",nextF:"found"}};
+
+const CODE=[["P1","def partition(a, left, right):"],["P2","    pivot = a[right]"],["P3","    i = left - 1"],["P4","    for j in range(left, right):"],["P5","        if a[j] <= pivot:"],["P6","            i = i + 1"],["P7","            a[i], a[j] = a[j], a[i]"],["P8","    a[i+1], a[right] = a[right], a[i+1]"],["P9","    return i+1"],null,
+["Q1","def quickselect(a, left, right, k):"],["Q2","    pos_pivot = partition(a, left, right)"],["Q3","    if k == pos_pivot:"],["Q4","        return a[k]"],["Q5","    elif k < pos_pivot:"],["Q6","        return quickselect(a, left, pos_pivot-1, k)"],["Q7","    else:"],["Q8","        return quickselect(a, pos_pivot+1, right, k)"]];
+const LINES={call:["Q1","Q2"],pivot:["P2"],iinit:["P3"],yes:["P4","P5","P6","P7"],yesSame:["P4","P5","P6","P7"],no:["P4","P5"],place:["P8","P9"],found:["Q3","Q4"],left:["Q5","Q6"],right:["Q7","Q8"]};
+const PRE={ex:[[4,1,3,2,5],1],f:[[3,5,4,7,9,1,8,0,2,6],3],wc:[[1,2,3,4,5,6,7,8],0],bc:[[6,2,9,1,7,4],2],max:[[7,3,9,2,5,8],5]};
+
+let lang="ru";try{lang=localStorage.getItem("qs-lang")||"ru"}catch(e){}
+if(!T[lang])lang="ru";
+let steps=[],rows=[],cur=0,res=null,timer=null,answered={};
+const $=id=>document.getElementById(id);
+
+function trace(a0,k){
+  const a=[...a0],n=a.length,S=[],R=[],fixed=[],c={part:0,cmp:0,swap:0};
+  let left=0,right=n-1,call=0;
+  const push=(type,o)=>S.push(Object.assign({type,a:[...a],l:left,r:right,k,call,fixed:[...fixed],c:{...c},i:null,j:null,ph:"q"},o));
+  while(true){
+    call++;c.part++;
+    push("call",{});
+    const p=a[right];let i=left-1;
+    push("pivot",{p,ph:"p"});
+    push("iinit",{p,i,ph:"p"});
+    for(let j=left;j<right;j++){
+      c.cmp++;const v=a[j];
+      if(v<=p){i++;let same=i===j;if(!same){[a[i],a[j]]=[a[j],a[i]];c.swap++}
+        push(same?"yesSame":"yes",{p,i,j,v,sw:same?null:[i,j],ph:"p"})}
+      else push("no",{p,i,j,v,ph:"p"});
+    }
+    const q=i+1;if(q!==right){[a[q],a[right]]=[a[right],a[q]];c.swap++}
+    fixed.push(q);
+    push("place",{p,i,q,sw:q!==right?[q,right]:null,ph:"done"});
+    const row={call,l:left,r:right,p,q,a:[...a],at:S.length-1};R.push(row);
+    if(k===q){row.nx="F";push("found",{q,v:a[k],ph:"done",ans:k});break}
+    else if(k<q){row.nx="L";row.nl=left;row.nr=q-1;push("left",{q,nr:q-1,ph:"done"});right=q-1}
+    else{row.nx="R";row.nl=q+1;row.nr=right;push("right",{q,nl:q+1,ph:"done"});left=q+1}
+  }
+  const v=a[k];
+  return {S,R,res:{v,k,n,part:c.part,cmp:c.cmp,sorted:[...a0].sort((x,y)=>x-y),wc:c.part===n&&n>2}};
+}
+
+function parse(){
+  const nums=$("arr").value.split(/[\s,;]+/).filter(Boolean).map(Number);
+  const k=Number($("k").value);
+  if(!nums.length||nums.length>16||nums.some(x=>!Number.isInteger(x)||Math.abs(x)>999)||!Number.isInteger(k)||k<0||k>=nums.length){$("err").textContent=T[lang].err;return null}
+  $("err").textContent="";return [nums,k];
+}
+function run(a,k){
+  stop();const t=trace(a,k);steps=t.S;rows=t.R;res=t.res;cur=0;answered={};draw();
+}
+function esc(x){return String(x).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";")}
+
+function drawPic(s){
+  const n=s.a.length,cols=`repeat(${n},minmax(0,1fr))`,mw=`max-width:${n*76}px`;
+  const ins=x=>x>=s.l&&x<=s.r;
+  let idx="",cells="",ptr="";
+  for(let x=0;x<n;x++){
+    idx+=`<div class="idx${x===s.k?" k":""}">${x}</div>`;
+    let cl="cell";
+    if(s.ans===x)cl+=" ans";
+    else if(s.fixed.includes(x))cl+=" fix";
+    else if(!ins(x))cl+=" out";
+    else if(s.ph==="p"){
+      if(x===s.r)cl+=" piv";
+      else if(s.i!==null&&x<=s.i)cl+=" le";
+      else if(s.j!==null&&x<s.j)cl+=" gt";
+      if(x===s.j)cl+=" cur";
+    }
+    if(s.sw&&s.sw.includes(x))cl+=" sw";
+    cells+=`<div class="${cl}">${esc(s.a[x])}</div>`;
+    let ch="";
+    if(s.ph==="p"&&s.i===x)ch+=`<span class="chip i">i</span>`;
+    if(s.ph==="p"&&s.j===x)ch+=`<span class="chip j">j</span>`;
+    if(s.ph==="p"&&x===s.r)ch+=`<span class="chip p">pivot</span>`;
+    if(s.type==="place"&&x===s.q)ch+=`<span class="chip p">pos_pivot</span>`;
+    ptr+=`<div class="ptr">${ch}</div>`;
+  }
+  const br=`<div class="grid" style="grid-template-columns:${cols};${mw};margin-top:22px"><div class="br" style="grid-column:${s.l+1}/${s.r+2}"><span class="l">left=${s.l}</span><span class="r">right=${s.r}</span></div></div>`;
+  $("pic").innerHTML=br+`<div class="grid" style="grid-template-columns:${cols};${mw}">${idx}</div><div class="grid" style="grid-template-columns:${cols};${mw}">${cells}</div><div class="grid" style="grid-template-columns:${cols};${mw}">${ptr}</div>`;
+}
+
+function draw(){
+  const L=T[lang];if(!steps.length)return;
+  const s=steps[cur];
+  drawPic(s);
+  const iTxt=s.ph==="p"?`i = <b>${s.i}</b>`:"";const jTxt=s.j!==null?`j = <b>${s.j}</b>`:"";
+  $("callhd").innerHTML=`<span>${L.call} <b>${s.call}</b>: quickselect(a, <b>${s.l}</b>, <b>${s.r}</b>, <b>${s.k}</b>)</span>`+(s.p!==undefined?`<span>pivot = <b>${s.p}</b></span>`:"")+(iTxt?`<span>${iTxt}</span>`:"")+(jTxt?`<span>${jTxt}</span>`:"");
+  const hl=LINES[s.type];
+  $("code").innerHTML=CODE.map(c=>c?`<div class="${hl.includes(c[0])?"hl":""}"><span class="n">${c[0].slice(1)}</span>${esc(c[1])}</div>`:"<div> </div>").join("");
+  $("msg").innerHTML=L.m[s.type](s);
+  $("c-part").textContent=s.c.part;$("c-cmp").textContent=s.c.cmp;$("c-swap").textContent=s.c.swap;
+  // quiz on "place"
+  const qz=$("quiz");qz.innerHTML="";
+  if($("quizOn").checked&&s.type==="place"){
+    const want=s.k===s.q?1:(s.k<s.q?0:2);const got=answered[cur];
+    qz.innerHTML=`<div class="quiz"><p>${L.q}</p><div class="opts">${L.qo.map((o,x)=>`<button type="button" data-q="${x}"${got!==undefined&&x===want?' class="on"':""}>${o}</button>`).join("")}</div><div class="fb">${got===undefined?"":(got===want?L.ok:L.bad.replace("{k}",s.k).replace("{q}",s.q))}</div></div>`;
+    qz.querySelectorAll("button").forEach(b=>b.onclick=()=>{answered[cur]=+b.dataset.q;draw()});
+  }
+  const sum=$("sum");const end=cur===steps.length-1;
+  sum.className="sum"+(end?" show":"");sum.innerHTML=end?L.sum(res):"";
+  // table
+  const nx={F:L.nextF,L:L.nextL,R:L.nextR};
+  $("tab").innerHTML=`<thead><tr>${L.th.map((h,x)=>`<th class="${x>=5?"a":""}">${h}</th>`).join("")}</tr></thead><tbody>`+rows.filter(r=>r.at<=cur).map(r=>`<tr><td>${r.call}</td><td>${r.l}</td><td>${r.r}</td><td>${r.p}</td><td>${r.q}</td><td class="a">[${r.a.join(", ")}]</td><td class="a">${r.nx==="F"?nx.F+" → "+r.a[r.q]:nx[r.nx]+" a["+r.nl+".."+r.nr+"]"}</td></tr>`).join("")+"</tbody>";
+  $("pos").textContent=`${L.step} ${cur+1} / ${steps.length}`;
+  $("prog").style.width=(100*(cur+1)/steps.length)+"%";
+  $("prev").disabled=$("first").disabled=cur===0;
+  $("next").disabled=$("last").disabled=end;
+  $("play").textContent=timer?L.pause:L.play;
+}
+
+function texts(){
+  const L=T[lang];document.documentElement.lang=lang;
+  $("lede").textContent=L.lede;$("t-arr").textContent=L.arr;$("start").textContent=L.start;$("t-quiz").textContent=L.quiz;
+  $("next").textContent=L.next;$("t-code").textContent=L.code;$("t-now").textContent=L.now;
+  $("t-part").textContent=L.part;$("t-cmp").textContent=L.cmp;$("t-swap").textContent=L.swap;
+  $("t-tab").textContent=L.tab;$("t-tabnote").textContent=L.tabnote;$("t-idea").textContent=L.idea;
+  const sw=["var(--les)","var(--gts)","var(--panel)","var(--pivs)","var(--fix)","var(--panel);opacity:.3"];
+  $("legend").innerHTML=L.legend.map((t,x)=>`<span><i style="background:${sw[x]}${x===2?";border:3px solid var(--ink)":""}${x===3?";border-color:var(--piv)":""}"></i>${t}</span>`).join("");
+  $("idea").innerHTML=L.ideas.map(([h,t])=>`<li><b>${h}</b>${t}</li>`).join("");
+  $("presets").innerHTML=Object.keys(PRE).map(p=>`<button type="button" data-p="${p}">${L.p[p]}</button>`).join("");
+  $("presets").querySelectorAll("button").forEach(b=>b.onclick=()=>{const [a,k]=PRE[b.dataset.p];$("arr").value=a.join(", ");$("k").value=k;run(a,k)});
+  ["ru","de","en"].forEach(l=>$("l-"+l).classList.toggle("on",l===lang));
+  draw();
+}
+function stop(){if(timer){clearInterval(timer);timer=null}}
+function go(x){cur=Math.max(0,Math.min(steps.length-1,x));draw()}
+
+document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem("qs-lang",lang)}catch(e){}texts()});
+$("f").addEventListener("submit",e=>{e.preventDefault();const p=parse();if(p)run(p[0],p[1])});
+$("next").onclick=()=>{stop();go(cur+1)};$("prev").onclick=()=>{stop();go(cur-1)};
+$("first").onclick=()=>{stop();go(0)};$("last").onclick=()=>{stop();go(steps.length-1)};
+$("play").onclick=()=>{if(timer){stop();draw();return}if(cur===steps.length-1)cur=0;timer=setInterval(()=>{if(cur>=steps.length-1){stop();draw()}else go(cur+1)},1100);draw()};
+$("quizOn").onchange=draw;
+document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;if(e.key==="ArrowRight"){stop();go(cur+1)}if(e.key==="ArrowLeft"){stop();go(cur-1)}});
+
+$("arr").value="4, 1, 3, 2, 5";$("k").value=1;
+texts();run([4,1,3,2,5],1);
+}
+</script>
+</body>
+</html>
