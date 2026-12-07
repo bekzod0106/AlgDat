@@ -339,3 +339,28 @@ pre.pc{background:var(--surface-2);border:1px solid var(--line);border-radius:8p
 .barrow.lim .bt i{background:var(--line-strong)}
 .barrow .bv{font-variant-numeric:tabular-nums}
 details.hdet{margin-top:8px}details.hdet summary{cursor:pointer;color:var(--muted)}
+
+/* ---------- Bin Packing ---------- */
+.bpqueue{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+.bpitem{font:600 .95rem var(--f-mono);min-width:2rem;text-align:center;padding:4px 6px;border:2px solid var(--line-strong);border-radius:6px;background:var(--surface)}
+.bpitem.done{opacity:.35}
+.bpitem.cur{background:var(--swap-bg);border-color:var(--accent);box-shadow:0 0 0 3px var(--accent);opacity:1}
+.bprow{display:flex;gap:14px;width:max-content;margin:0 auto;align-items:flex-end;padding:4px}
+.bpbin{display:flex;flex-direction:column;align-items:center;gap:4px;transition:opacity .2s}
+.bpbin.closed{opacity:.4}
+.bptag{min-height:1.3em;font:600 .85rem var(--f-mono)}
+.bpok{color:var(--ok)}.bpno{color:var(--bad)}
+.bpbox{width:clamp(2.8rem,9vw,3.6rem);display:flex;flex-direction:column-reverse;border:2px solid var(--line-strong);border-top:2px dashed var(--line-strong);border-radius:0 0 8px 8px;background:var(--surface-2);overflow:hidden}
+.bpbin.current .bpbox{border-color:var(--accent);border-top-style:dashed}
+.bpbin.chosen .bpbox{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent)}
+.bpp{display:grid;place-items:center;font:600 .95rem var(--f-mono);background:var(--le-bg);color:var(--ink);border-top:2px solid var(--surface);box-sizing:border-box;min-height:0}
+.bpp.new{background:var(--swap-bg)}
+.bpfree{flex:none}
+.bplab{font:600 .95rem var(--f-head)}
+.bpbin.chosen .bplab{color:var(--accent)}
+.bprest{font:.8rem var(--f-mono);color:var(--muted)}
+.bprest b{color:var(--ink)}
+.bpans{border-top:1px solid var(--line);padding-top:10px}
+.bpans h3{margin:0 0 8px;font:600 1rem var(--f-head)}
+.bpans p{margin:4px 0}
+.sw.bpn{background:var(--swap-bg)}.sw.bpc{background:var(--surface);box-shadow:0 0 0 3px var(--accent)}.sw.bpk{background:var(--le-bg)}.sw.bpz{background:var(--line);opacity:.5}
